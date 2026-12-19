@@ -97,3 +97,24 @@ fully redacted rate (FR) of at least 0.52.
 - **Metrics:** the same FR and FA as above, on the corrected document set.
   These are scored once, at the commit that adds this section, and are
   reported whatever the result.
+
+### Result (scored once, commit 4592097)
+
+| System | FR | FA |
+|---|---|---|
+| `safestream-python-code-credentials` (primary) | 0.518 | 0.160 |
+| `safestream-python-code` | 0.519 | 0.204 |
+| `safestream-python` (current default) | 0.724 | 0.361 |
+| pattern tiers at `3d2c6ac` (reference) | 0.548 | 0.178 |
+| gitleaks 8.28.0 (reference) | 0.398 | 0.023 |
+
+**The objective was not met.** Compared with the current default, the profile
+cuts false alarms by 56% (0.361 to 0.160), but FA stays above 0.09 and FR falls
+just under 0.52. Against the published pattern-tier result it is about the same
+trade-off, not a better one. The development set predicted a recall loss of 0.003
+(0.834 to 0.830), while the real loss on CredData was 0.21. So the planted
+positives do not represent CredData's credentials, and the dev set's positives are
+the next thing to fix. Anything changed after this result must be chosen on
+development data again and frozen again before CredData is rescored.
+Files: `research/results/raw/2026-12-19_creddata_code_profile*.json` and
+`2026-12-19_checkpoints_creddata/`.
