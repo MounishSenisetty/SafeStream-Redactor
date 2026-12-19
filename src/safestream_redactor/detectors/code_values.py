@@ -1,0 +1,240 @@
+"""Code-profile filter: secret-shaped text in source code that is not a secret.
+
+Source files are full of values that a log redactor rightly treats as secrets
+but that, in code, are something else: ``password: form.Password`` is a field
+reference, ``token: str`` a type annotation, ``secret: ${{ secrets.X }}`` a
+template, ``"_shasum": "e7137…"`` a digest and ``rpmContentFromGzipBase64`` an
+identifier. CredData (Samsung) labels such lines as not holding a credential,
+and on it they were most of SafeStream's false alarms.
+
+This filter runs only in the ``code`` profile, after every tier has emitted its
+detections, and drops a *generic* secret (``SECRET`` from the field, label,
+entropy and compound tiers) when the value or its line shows one of the shapes
+below. Vendor-format credentials (AWS, GitHub, Slack, JWT, private keys, ...)
+are validated by format and are never dropped. A value preceded on its line by
+a secret-like key is still dropped only by the reference, type, template, call
+and localisation rules, never by the identifier, digest or path rules, so
+``API_KEY=6f1c…`` stays a key whatever its shape.
+
+The rules were chosen on a development set built from repositories that are
+not in CredData (``benchmarks/credential_dev``); CredData itself is test-only.
+
+Every rule reads at most ``CONTEXT`` characters either side of a detection, on
+its own line, which the filter declares to the streaming engine, so streaming
+output still equals whole-text output.
+"""
+
+from __future__ import annotations
+
+import re
+
+from safestream_redactor.detectors.base import StreamingRequirements
+from safestream_redactor.entities import Detection, EntityType
+
+CONTEXT = 120
+
+# a secret-like key that labels the value: ``API_KEY=``, ``"token": "``, ``password => '``
+_SECRET_KEY = re.compile(
+    r"(?i)(?:pass(?:word|wd)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|auth"
+    r"|credential|private[_-]?key)[\w.-]{0,48}[\"']?\s*(?::=|=>|[:=])\s*[\"'`]?\Z"
+)
+_IDENT = r"[A-Za-z_$][\w$]*"
+# ``p.token``, ``this.cfg.Password``, ``gothUser.AccessTokenSecret``
+_DOTTED = re.compile(rf"\A{_IDENT}(?:\.{_IDENT})+\Z")
+# ``clientSecret``, ``accessToken``: lower camel case, letters only
+_LOWER_CAMEL = re.compile(r"\A[a-z]{2,}(?:[A-Z][a-z]{2,})+\Z")
+_TYPE_WORDS = frozenset(
+    [
+        "str",
+        "string",
+        "bytes",
+        "int",
+        "integer",
+        "bool",
+        "boolean",
+        "number",
+        "any",
+        "unknown",
+        "object",
+        "void",
+        "none",
+        "null",
+        "nil",
+        "undefined",
+        "uint8array",
+        "buffer",
+        "char",
+        "list",
+        "dict",
+        "map",
+        "array",
+        "optional",
+        "typeof",
+    ]
+)
+_GENERIC_TYPE = re.compile(r"\A[A-Z]\w*<")
+# ``${VAR}``, ``$(cmd)``, ``$VAR``, ``{{ x }}``, ``%s``/``%v``/``%(x)s``, ``%VAR%``,
+# ``<your-token>``, ``@{x}``, ``#{x}``
+_TEMPLATE = re.compile(
+    r"\$\{|\$\(|\A\$[A-Z_][A-Z0-9_]*\Z|\{\{|\A%(?:\(\w+\))?[-+ #0-9.]*[a-zA-Z]\Z"
+    r"|\A%[A-Z_][A-Z0-9_]*%\Z|\A<[^<>]+>\Z|[@#]\{"
+)
+_CRED_WORDS = frozenset(
+    [
+        "password",
+        "passwd",
+        "pwd",
+        "pass",
+        "secret",
+        "token",
+        "key",
+        "apikey",
+        "api_key",
+        "credential",
+        "credentials",
+        "auth",
+        "changeme",
+        "example",
+        "sample",
+        "dummy",
+        "placeholder",
+        "test",
+        "redacted",
+        "hidden",
+        "bearer",
+        "basic",
+    ]
+)
+# digests and commit ids: hex of a hash length
+_HEX = re.compile(r"\A[0-9a-fA-F]+\Z")
+_DIGEST_LENGTHS = frozenset({7, 8, 10, 12, 32, 40, 56, 64, 96, 128})
+_HASH_WORD = re.compile(
+    r"(?i)sha|hash|digest|checksum|commit|integrity|etag|fingerprint|revision|\brev\b"
+)
+# base64 of a file: PNG, JPEG, GIF, SVG, XML, PDF, ZIP, WOFF/TTF
+_FILE_MAGIC = ("iVBORw0KGgo", "/9j/", "R0lGOD", "PHN2Zy", "PD94bWwg", "JVBERi0", "UEsDB", "d09GR")
+_NAME_SHAPE = re.compile(r"\A[A-Za-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)*\Z")
+_DEREF = re.compile(r"[&*][A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
+_CALL = re.compile(rf"\A{_IDENT}(?:(?:\.|::){_IDENT})*\(")
+_HASH_KEY = re.compile(
+    r"(?i)(?:hash|digest|sha\d*|checksum|fingerprint|md5)[\"']?\s*(?::=|=>|[:=])\s*[\"'`]?\Z"
+)
+_WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+")
+_VOWEL = re.compile(r"[aeiouyAEIOUY]")
+
+
+def _line_context(text: str, start: int, end: int) -> tuple[str, str]:
+    left = text[max(0, start - CONTEXT) : start]
+    left = left[left.rfind("\n") + 1 :]
+    right = text[end : end + CONTEXT]
+    nl = right.find("\n")
+    return left, right if nl < 0 else right[:nl]
+
+
+def _quoted(left: str) -> bool:
+    """The value is a string literal, or sits inside one (``"host=db password=x"``)."""
+    return bool(left) and (
+        left[-1] in "\"'`" or left.count('"') % 2 == 1 or left.count("'") % 2 == 1
+    )
+
+
+def _wordy(token: str) -> bool:
+    """Built from real words: ``rpmContentFromGzipBase64``,
+    ``default_mirror1_whoami5_8080``, ``listener-web2-http-4b29…``. A random
+    key splits into short fragments, not three or more vowelled words."""
+    words = [w for w in _WORD.findall(token) if w.isalpha()]
+    long_words = [w for w in words if len(w) >= 3 and _VOWEL.search(w)]
+    if len(long_words) < 3:
+        return False
+    alpha = sum(len(w) for w in words)
+    return sum(len(w) for w in long_words) >= 0.7 * alpha
+
+
+def _named(token: str) -> bool:
+    """A name made of words: PascalCase or UPPER_SNAKE identifiers and
+    separator-joined words, each segment a vowelled word of 3+ letters (digit
+    segments of up to 4 digits allowed). A generated value has short or vowelless
+    fragments somewhere."""
+    if not _NAME_SHAPE.match(token):
+        return False
+    segs = [w for w in _WORD.findall(token)]
+    alpha = [w for w in segs if w.isalpha()]
+    if len(alpha) < 2 or any(len(w) > 4 for w in segs if w.isdigit()):
+        return False
+    weak = sum(1 for w in alpha if len(w) < 3 or not _VOWEL.search(w))
+    # one short or vowelless part is allowed in a longer name (``UserByIdPipe``)
+    return weak == 0 or (weak == 1 and len(alpha) >= 3)
+
+
+def _all_vowelled(token: str) -> bool:
+    return all(_VOWEL.search(w) for w in _WORD.findall(token) if w.isalpha())
+
+
+def _path_like(token: str, min_parts: int = 3) -> bool:
+    """``org/x/sys/unix``, ``default/basic-auth``: lower-case path segments."""
+    parts = [p for p in token.split("/") if p]
+    return (
+        "/" in token
+        and len(parts) >= min_parts
+        and all(re.fullmatch(r"[a-z0-9_.+-]+", p) and _VOWEL.search(p) for p in parts)
+    )
+
+
+def not_a_secret(text: str, det: Detection) -> bool:
+    """True when the generic secret ``det`` is a code construct, not a value."""
+    value = text[det.start : det.end]
+    left, right = _line_context(text, det.start, det.end)
+    v = value.strip("\"'`").rstrip(",;:)]}").strip("\"'`")
+    low = v.lower()
+    if _HASH_KEY.search(left):
+        return True  # ``token_hash: …``, ``password_digest =``: a hash of the secret
+    # translated UI labels: ``"access_token": "Åtkomsttoken"``
+    if any(c.isalpha() and not c.isascii() for c in v):
+        return True
+    # localisation strings: a translated label, no ASCII letter or digit at all
+    if v and not re.search(r"[A-Za-z0-9]", v):
+        return True
+    if _CALL.match(v) or _DEREF.fullmatch(v):
+        return True  # ``decodeBase64(…``, ``&value``: code, not a literal
+    if _named(v) or _path_like(v, 2):
+        return True  # ``CatsService``, ``MISSING_DEP``, ``token-value``, ``basic-auth-secret``
+    if low in _TYPE_WORDS or _GENERIC_TYPE.match(v) or low in _CRED_WORDS:
+        return True
+    if _TEMPLATE.search(v):
+        return True
+    rstrip = right.lstrip()
+    if rstrip.startswith("(") and re.fullmatch(rf"{_IDENT}(?:\.{_IDENT})*", v):
+        return True  # a call: ``password = getpass(...)``
+    if not _quoted(left) and (_DOTTED.match(v) or (_LOWER_CAMEL.match(v) and _all_vowelled(v))):
+        return True  # a reference to a variable or field
+    if det.source not in ("entropy", "compound_secret"):
+        return False
+    # shape rules for statistical tiers; a secret-like key on the line keeps the value
+    if _SECRET_KEY.search(left):
+        return False
+    if "://" in left and not re.search(r"\s", left[left.rfind("://") :]):
+        return True  # part of a URL (credentials in URLs are their own type)
+    if v.startswith(_FILE_MAGIC):
+        return True
+    if _HEX.match(v) and (len(v) in _DIGEST_LENGTHS or _HASH_WORD.search(left)):
+        return True
+    return _path_like(v) or _wordy(v)
+
+
+# generic credentials, judged by context; vendor formats are validated by shape
+_GENERIC = frozenset({EntityType.SECRET, EntityType.API_KEY})
+
+
+class CodeValueFilter:
+    """Not a detector: emits nothing, but is listed with the tiers so the engine
+    sizes the streaming overlap for the context it reads (see module docstring)."""
+
+    name = "code_filter"
+    requirements = StreamingRequirements(max_span=0, left_context=CONTEXT, right_context=CONTEXT)
+
+    def detect(self, text: str) -> list[Detection]:
+        return []
+
+    @staticmethod
+    def apply(text: str, detections: list[Detection]) -> list[Detection]:
+        return [d for d in detections if not (d.entity_type in _GENERIC and not_a_secret(text, d))]

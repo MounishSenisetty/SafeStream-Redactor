@@ -74,3 +74,26 @@ document set; no detector was re-run or changed.
 Also reported, descriptively: false alarms split by CredData's label (`F`, not a
 credential; `X`, a test value, example or placeholder), and SafeStream's fully
 redacted rate across confidence thresholds compared at matched false-alarm rates.
+
+## Phase II, objective 4: code profile (fixed before scoring)
+
+Goal from the Phase II proposal: false-alarm rate (FA) at or below 0.09 with a
+fully redacted rate (FR) of at least 0.52.
+
+- **What changed:** a `code` detection profile (`detectors/code_values.py`) that
+  drops generic secrets which are code constructs: references, type
+  annotations, templates, calls, translated labels, word-built names, digests,
+  URL and path parts. Vendor-format credentials are never dropped.
+- **Where it was chosen:** only on `benchmarks/credential_dev`. That set holds
+  lines from 12 pinned open-source repositories that are not in CredData
+  (`repos.json`), with synthetic values planted in keyed lines. Its scores at the
+  freeze are in `research/results/raw/2026-12-19_credential_dev.json`. No CredData
+  line, prediction or error was looked at while the profile was designed. The
+  only CredData run before the freeze reproduced the published baseline.
+- **Primary system:** `safestream-python-code-credentials`, which is the code
+  profile scanning credential entity types only, as gitleaks and TruffleHog do.
+- **Also reported, descriptively:** `safestream-python-code` (all types) and
+  `safestream-python` (current default).
+- **Metrics:** the same FR and FA as above, on the corrected document set.
+  These are scored once, at the commit that adds this section, and are
+  reported whatever the result.
