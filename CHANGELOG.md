@@ -6,6 +6,18 @@ Notable changes to this project. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`code` detection profile** (`profile="code"`, `--profile code`) for source and
+  config files. It drops generic secrets that are code constructs rather than
+  values: field references, type annotations, templates, calls, translated
+  labels, word-built names, digests, and URL or path parts. Vendor-format
+  credentials are never dropped, and the default profile is unchanged. The profile
+  was tuned on a new CredData-disjoint development set (`benchmarks/credential_dev`).
+  On CredData it cuts false alarms from 0.361 to 0.160 against the current
+  default, with a fully redacted rate of 0.518. That misses the Phase II target
+  (FA at most 0.09, FR at least 0.52); see `benchmarks/CREDDATA_PROTOCOL.md`.
+
 ### Fixed
 
 - **False positives in code, config and prose** (found by running the redactor over
