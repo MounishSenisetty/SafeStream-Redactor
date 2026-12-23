@@ -142,3 +142,22 @@ unrealistic. No CredData line, prediction or error was examined.
   - code-credentials: FR 0.644, false alarms 0.152 and 0.020.
 - **Systems, metrics and target:** the same as round 1. The primary system is
   still `safestream-python-code-credentials`.
+
+### Result, round 2 (scored once, commit 2b3cf2d)
+
+| System | FR | FA |
+|---|---|---|
+| `safestream-python-code-credentials` (primary) | 0.547 | 0.199 |
+| `safestream-python-code` | 0.547 | 0.228 |
+| round 1 primary (`4592097`) | 0.518 | 0.160 |
+| current default | 0.724 | 0.361 |
+| pattern tiers at `3d2c6ac` (reference) | 0.548 | 0.178 |
+
+**The objective is still not met.** FR now clears 0.52, but FA is 0.199, more
+than twice the 0.09 target. That is 45% below the current default and slightly
+worse than the published pattern-tier trade-off. The round-2 dev set predicted a
+recall cost of 0.001, but the cost on CredData was 0.18, so the dev set still does
+not hold CredData's credential shapes. Closing that gap would need a labelled
+development sample of real credentials, such as a repository-disjoint slice of
+CredData itself, declared as dev under a new protocol. Further rounds against
+this frozen test set would overfit it, so none are planned.
