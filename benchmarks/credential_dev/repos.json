@@ -1,0 +1,14 @@
+[
+ "spring-projects/spring-petclinic",
+ "gin-gonic/gin",
+ "laravel/laravel",
+ "pallets/flask",
+ "kubernetes/examples",
+ "hashicorp/vault-guides",
+ "tiangolo/full-stack-fastapi-template",
+ "sinatra/sinatra",
+ "spf13/viper",
+ "nestjs/nest",
+ "traefik/traefik",
+ "go-gitea/gitea"
+]

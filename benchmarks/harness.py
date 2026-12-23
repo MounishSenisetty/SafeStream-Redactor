@@ -73,6 +73,28 @@ _ONNX = {
     "onnx_vocab": str(ONNX_DIR / "tokenizer.json"),
     "onnx_labels": str(ONNX_DIR / "labels.json"),
 }
+# credential entity types: vendor formats plus the generic secret classes
+CREDENTIAL_TYPES = [
+    "aws_key",
+    "aws_secret",
+    "github_token",
+    "api_key",
+    "jwt",
+    "private_key",
+    "slack_token",
+    "slack_webhook",
+    "stripe_key",
+    "google_api_key",
+    "sendgrid_key",
+    "twilio_key",
+    "npm_token",
+    "openai_key",
+    "anthropic_key",
+    "url_credentials",
+    "vendor_token",
+    "password_hash",
+    "secret",
+]
 SYSTEMS: dict[str, tuple[str, dict[str, Any] | None]] = {
     "safestream-python": ("pattern", {"backend": "python"}),
     "safestream-native": ("pattern", {"backend": "native"}),
@@ -81,6 +103,14 @@ SYSTEMS: dict[str, tuple[str, dict[str, Any] | None]] = {
     "safestream-python-prose-spacy": (
         "ner",
         {"backend": "python", "profile": "prose", "use_ner": True},
+    ),
+    # the "code" profile (source and config files), objective 4; chosen on
+    # benchmarks/credential_dev, never on CredData. "-credentials" scans only
+    # credential types, as a secret scanner does.
+    "safestream-python-code": ("pattern", {"backend": "python", "profile": "code"}),
+    "safestream-python-code-credentials": (
+        "pattern",
+        {"backend": "python", "profile": "code", "types": list(CREDENTIAL_TYPES)},
     ),
     # the "prose" detection profile (documents rather than logs)
     "safestream-native-prose": ("pattern", {"backend": "native", "profile": "prose"}),

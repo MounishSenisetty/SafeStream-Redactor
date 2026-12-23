@@ -127,10 +127,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     common.add_argument(
         "--profile",
-        choices=("default", "prose"),
+        choices=("default", "prose", "code"),
         default=None,
         help="detection profile: 'default' for logs and machine text, 'prose' for "
-        "documents (adds every date and time of day); explicit flags still win",
+        "documents (adds every date and time of day), 'code' for source and config "
+        "files (drops references, types and templates); explicit flags still win",
     )
     common.add_argument(
         "--log-usernames",
@@ -437,7 +438,7 @@ use_onnx = false                            # local ONNX NER tier ([onnx] extra,
 # onnx_batch_size = 1                       # >1 is faster but non-deterministic (INT8)
 use_entropy = true                          # high-entropy secret detection
 # use_regional = false                      # IBAN / crypto / UK NINO+NHS / India Aadhaar+PAN
-# profile = "default"                       # or "prose": documents (adds dates and times)
+# profile = "default"                       # or "prose" (documents) or "code" (source files)
 # use_dates = false                         # calendar dates + times of day (log timestamps too)
 # use_log_usernames = false                 # user names in sshd/PAM/su/sudo/login messages
 # use_gazetteer = false                     # dictionary-backed person-name tier (no deps)
