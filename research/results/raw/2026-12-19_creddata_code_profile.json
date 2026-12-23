@@ -1,0 +1,29 @@
+{
+ "note": "Objective 4, scored once at the freeze commit 4592097 on the corrected CredData set (63,706 ranges: 14,626 gold values, 49,517 gold-free). Primary system: safestream-python-code-credentials. Target was FA <= 0.09 with FR >= 0.52.",
+ "commit": "4592097",
+ "source_revision": "01e3d135a90f46c9a7965683b24a05d12e136b33",
+ "source_sha256": "95ba5e8f484e5d8d5a7840fbd9f27688a817fb9438b8f8c5bb98b7987beca78d",
+ "results": {
+  "safestream-python": {
+   "fully_redacted": 0.7239,
+   "false_alarm_rate": 0.3613
+  },
+  "safestream-python-code": {
+   "fully_redacted": 0.5187,
+   "false_alarm_rate": 0.2037
+  },
+  "safestream-python-code-credentials": {
+   "fully_redacted": 0.5184,
+   "false_alarm_rate": 0.1603
+  }
+ },
+ "reference_pattern_commit_3d2c6ac": {
+  "fully_redacted": 0.5485,
+  "false_alarm_rate": 0.1779
+ },
+ "reference_gitleaks": {
+  "fully_redacted": 0.398,
+  "false_alarm_rate": 0.023
+ },
+ "command": "python -m benchmarks.harness --corpus creddata --split test --systems safestream-python safestream-python-code safestream-python-code-credentials --bootstrap 0 --checkpoint-dir CK --json OUT"
+}

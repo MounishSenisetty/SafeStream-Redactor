@@ -17,6 +17,16 @@ Notable changes to this project. The format follows
   same files, with findings by type, time, and redacted output.
 - `docs/SafeStream-Redactor-Demo.pptx`: a deck marking each interface as deployed,
   usable locally, or not ready yet.
+- **`code` detection profile** (`profile="code"`, `--profile code`) for source and
+  config files. It drops generic secrets that are code constructs rather than
+  values: field references, type annotations, templates, calls, translated
+  labels, word-built names, digests, and URL or path parts. Vendor-format
+  credentials are never dropped, and the default profile is unchanged. The profile
+  was tuned on a new CredData-disjoint development set (`benchmarks/credential_dev`).
+  On CredData (round 2 freeze) it cuts false alarms from 0.361 to 0.199 against
+  the current default, with a fully redacted rate of 0.547. FR meets the Phase II
+  floor (at least 0.52) but FA misses the target (at most 0.09); see
+  `benchmarks/CREDDATA_PROTOCOL.md`.
 
 ### Fixed
 
