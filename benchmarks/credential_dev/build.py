@@ -11,9 +11,14 @@ Candidates mirror how CredData was built (lines a keyword scanner proposes):
     non-credentials, placeholders or test values, which CredData also counts as
     gold-free (labels F and X). This is an assumption, not a manual label.
   * positives: a disjoint random 30% of the keyed assignment lines
-    (``password = "..."``, ``api_key: ...``) get their value replaced by a random
-    value of a credential shape, the way CredData obfuscates real values; the
-    replaced value is the gold span.
+    (``password = "..."``, ``api_key: ...``) get their value replaced; the
+    replaced value is the gold span. Half the planted values are handmade shapes
+    (words, digits, a special: ``Summer2020!``, ``prod-db-secret``) and half
+    generated ones (random tokens, hex, base64, vendor prefixes). All are then
+    obfuscated the way CredData's builder obfuscates real values: every letter
+    and digit becomes a random one of the same class, everything else is kept.
+    (Round 2. Round 1 planted generated values only, and predicted almost no
+    recall loss where CredData showed 0.21.)
 Deterministic for a given repos-dir and seed; repository commits are recorded.
 """
 
@@ -73,7 +78,62 @@ B62 = string.ascii_letters + string.digits
 SPECIAL = "!#$%&*+-_.@^~"
 
 
-def secret(rng: random.Random) -> str:
+_KEYWORD_IN_VALUE = re.compile(r"(?i)api|key|pass|pw[d\b]")
+_REPEAT = re.compile(r"(\w)\1{3,}")
+
+
+def obfuscate(value: str, rng: random.Random) -> str:
+    """Replace each letter and digit by a random one of the same class, keeping
+    every other character, as CredData's builder does to real values
+    (``obfuscate_creds.py``); hex stays hex. Redrawn while the result holds a
+    credential keyword or a run of four equal characters, as there."""
+    hex_lower = bool(re.fullmatch(r"[0-9a-f]+", value))
+    lower = "abcdef" if hex_lower else string.ascii_lowercase
+    while True:
+        out = "".join(
+            rng.choice(lower)
+            if c in string.ascii_lowercase
+            else rng.choice(string.ascii_uppercase)
+            if c in string.ascii_uppercase
+            else rng.choice(string.digits)
+            if c in string.digits
+            else c
+            for c in value
+        )
+        if not _KEYWORD_IN_VALUE.search(out) and not _REPEAT.search(out):
+            return out
+
+
+def human_value(rng: random.Random, vocab: list[str]) -> str:
+    """A value a person would write: words, digits and a special, in the shapes
+    of passwords and handmade tokens (``Summer2020!``, ``prod-db-secret``)."""
+    words = [rng.choice(vocab) for _ in range(rng.randint(1, 3))]
+    style = rng.choice(["pascal", "lower", "joined", "camel", "upper"])
+    if style == "pascal":
+        core = "".join(w.capitalize() for w in words)
+    elif style == "camel":
+        core = words[0] + "".join(w.capitalize() for w in words[1:])
+    elif style == "joined":
+        core = rng.choice("-_.").join(words)
+    elif style == "upper":
+        core = "_".join(w.upper() for w in words)
+    else:
+        core = "".join(words)
+    if rng.random() < 0.6:
+        core += str(rng.randint(0, 9999))
+    if rng.random() < 0.3:
+        core += rng.choice("!@#$%*")
+    return core
+
+
+def secret(rng: random.Random, vocab: list[str] | None = None) -> str:
+    """Half handmade values, half generated ones, then obfuscated the CredData way."""
+    if vocab and rng.random() < 0.5:
+        return obfuscate(human_value(rng, vocab), rng)
+    return obfuscate(generated(rng), rng)
+
+
+def generated(rng: random.Random) -> str:
     kind = rng.choice(["password", "password", "token", "token", "hex", "prefixed", "b64"])
     if kind == "password":
         n = rng.randint(8, 18)
@@ -112,7 +172,13 @@ def lines(repos_dir: Path):
 def build(repos_dir: Path, seed: int) -> tuple[list[dict], dict]:
     rng = random.Random(seed)
     docs, seen = [], set()
-    for repo, where, line in lines(repos_dir):
+    all_lines = list(lines(repos_dir))
+    counts: dict[str, int] = {}
+    for _, _, line in all_lines:
+        for w in re.findall(r"[a-z]{3,10}", line):
+            counts[w] = counts.get(w, 0) + 1
+    vocab = sorted(counts, key=lambda w: (-counts[w], w))[:3000]
+    for repo, where, line in all_lines:
         if line.strip() in seen:  # dedupe boilerplate repeated across files
             continue
         seen.add(line.strip())
@@ -121,7 +187,7 @@ def build(repos_dir: Path, seed: int) -> tuple[list[dict], dict]:
         if m and HASHED.search(m.group("key")):
             m = None
         if m and rng.random() < 0.3:
-            value = secret(rng)
+            value = secret(rng, vocab)
             a = m.start("val")
             text = line[:a] + value + line[m.end("val") :]
             docs.append(

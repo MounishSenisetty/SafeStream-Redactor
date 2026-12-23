@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import re
 
+from safestream_redactor.detectors._bigrams import BIGRAM_LLR
 from safestream_redactor.detectors.base import StreamingRequirements
 from safestream_redactor.entities import Detection, EntityType
 
@@ -120,7 +121,18 @@ _HASH_KEY = re.compile(
     r"(?i)(?:hash|digest|sha\d*|checksum|fingerprint|md5)[\"']?\s*(?::=|=>|[:=])\s*[\"'`]?\Z"
 )
 _WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+")
-_VOWEL = re.compile(r"[aeiouyAEIOUY]")
+# a word, by letter pairs: random letters average well below this (about 5% of
+# random strings of a word's length reach it, against 82% of identifier words)
+_WORDLIKE = 0.5
+
+
+def _is_word(w: str) -> bool:
+    """A real word, not random letters of the same case pattern (CredData keeps
+    the case pattern of an obfuscated value, so the case alone proves nothing)."""
+    w = w.lower()
+    if len(w) < 3 or not w.isascii() or not w.isalpha():
+        return False
+    return sum(BIGRAM_LLR[w[i : i + 2]] for i in range(len(w) - 1)) / (len(w) - 1) >= _WORDLIKE
 
 
 def _line_context(text: str, start: int, end: int) -> tuple[str, str]:
@@ -143,11 +155,11 @@ def _wordy(token: str) -> bool:
     ``default_mirror1_whoami5_8080``, ``listener-web2-http-4b29…``. A random
     key splits into short fragments, not three or more vowelled words."""
     words = [w for w in _WORD.findall(token) if w.isalpha()]
-    long_words = [w for w in words if len(w) >= 3 and _VOWEL.search(w)]
+    long_words = [w for w in words if _is_word(w)]
     if len(long_words) < 3:
         return False
     alpha = sum(len(w) for w in words)
-    return sum(len(w) for w in long_words) >= 0.7 * alpha
+    return sum(len(w) for w in long_words) >= 0.6 * alpha
 
 
 def _named(token: str) -> bool:
@@ -161,13 +173,25 @@ def _named(token: str) -> bool:
     alpha = [w for w in segs if w.isalpha()]
     if len(alpha) < 2 or any(len(w) > 4 for w in segs if w.isdigit()):
         return False
-    weak = sum(1 for w in alpha if len(w) < 3 or not _VOWEL.search(w))
-    # one short or vowelless part is allowed in a longer name (``UserByIdPipe``)
+    weak = sum(1 for w in alpha if not _is_word(w))
+    # one short part is allowed in a longer name (``UserByIdPipe``)
     return weak == 0 or (weak == 1 and len(alpha) >= 3)
 
 
-def _all_vowelled(token: str) -> bool:
-    return all(_VOWEL.search(w) for w in _WORD.findall(token) if w.isalpha())
+def _named_parts(ref: str) -> bool:
+    """Each part of a reference (``p.token``, ``this.cfg.Password``,
+    ``Rack::Protection.token``) is a word-built name or a short handle such as
+    ``p``, ``t``, ``db``; an obfuscated value's parts are random letters."""
+    parts = [p for p in re.split(r"[.:&*$]+", ref) if p]
+    return bool(parts) and all(len(p) <= 2 or _all_words(p) for p in parts)
+
+
+def _all_words(token: str) -> bool:
+    """Every letter part is a word; a name of three or more parts may carry one
+    abbreviation (``rpmContentFromGzip``)."""
+    alpha = [w for w in _WORD.findall(token) if w.isalpha()]
+    misses = sum(1 for w in alpha if not _is_word(w))
+    return misses == 0 or (misses == 1 and len(alpha) >= 3)
 
 
 def _path_like(token: str, min_parts: int = 3) -> bool:
@@ -176,7 +200,7 @@ def _path_like(token: str, min_parts: int = 3) -> bool:
     return (
         "/" in token
         and len(parts) >= min_parts
-        and all(re.fullmatch(r"[a-z0-9_.+-]+", p) and _VOWEL.search(p) for p in parts)
+        and all(re.fullmatch(r"[a-z0-9_.+-]+", p) and _all_words(p) for p in parts)
     )
 
 
@@ -194,7 +218,7 @@ def not_a_secret(text: str, det: Detection) -> bool:
     # localisation strings: a translated label, no ASCII letter or digit at all
     if v and not re.search(r"[A-Za-z0-9]", v):
         return True
-    if _CALL.match(v) or _DEREF.fullmatch(v):
+    if (_CALL.match(v) or _DEREF.fullmatch(v)) and _named_parts(v.split("(")[0]):
         return True  # ``decodeBase64(…``, ``&value``: code, not a literal
     if _named(v) or _path_like(v, 2):
         return True  # ``CatsService``, ``MISSING_DEP``, ``token-value``, ``basic-auth-secret``
@@ -203,9 +227,9 @@ def not_a_secret(text: str, det: Detection) -> bool:
     if _TEMPLATE.search(v):
         return True
     rstrip = right.lstrip()
-    if rstrip.startswith("(") and re.fullmatch(rf"{_IDENT}(?:\.{_IDENT})*", v):
+    if rstrip.startswith("(") and re.fullmatch(rf"{_IDENT}(?:\.{_IDENT})*", v) and _named_parts(v):
         return True  # a call: ``password = getpass(...)``
-    if not _quoted(left) and (_DOTTED.match(v) or (_LOWER_CAMEL.match(v) and _all_vowelled(v))):
+    if not _quoted(left) and (_DOTTED.match(v) or _LOWER_CAMEL.match(v)) and _named_parts(v):
         return True  # a reference to a variable or field
     if det.source not in ("entropy", "compound_secret"):
         return False

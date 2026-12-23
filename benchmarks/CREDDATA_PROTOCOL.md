@@ -118,3 +118,27 @@ the next thing to fix. Anything changed after this result must be chosen on
 development data again and frozen again before CredData is rescored.
 Files: `research/results/raw/2026-12-19_creddata_code_profile*.json` and
 `2026-12-19_checkpoints_creddata/`.
+
+## Phase II, objective 4, round 2 (fixed before scoring)
+
+This is the second look at CredData. It is disclosed as adaptive: the only
+thing taken from round 1's result was that the dev set's planted values were
+unrealistic. No CredData line, prediction or error was examined.
+
+- **Dev set, round 2:** half the planted values are now handmade shapes made of
+  words, digits and a special. Every planted value is then obfuscated the way
+  CredData's public builder (`obfuscate_creds.py`) obfuscates real values: each
+  letter or digit becomes a random one of the same class, and other characters
+  are kept. On this set the round-1 filter lost 0.08 recall, against the 0.003
+  round 1 predicted, which is closer to the 0.21 seen on CredData.
+- **Filter change:** "is this a word?" is now decided by a letter-pair model
+  (`detectors/_bigrams.py`, generated from the dev repositories by
+  `benchmarks/credential_dev/bigrams.py`) instead of a vowel test. A reference
+  (`p.token`, `form.Password`) now needs its parts to be words or short handles.
+- **Dev scores at this freeze**
+  (`research/results/raw/2026-12-23_credential_dev_round2.json`):
+  - default-credentials: FR 0.645, false alarms 0.373 on keyed lines and 0.072
+    on entropy lines;
+  - code-credentials: FR 0.644, false alarms 0.152 and 0.020.
+- **Systems, metrics and target:** the same as round 1. The primary system is
+  still `safestream-python-code-credentials`.

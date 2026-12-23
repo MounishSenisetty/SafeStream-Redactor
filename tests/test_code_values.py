@@ -50,6 +50,11 @@ def test_code_constructs_are_not_secrets(line):
         ("DB_PASSWORD=Zx81mQ0vTq3w", "Zx81mQ0vTq3w"),
         ('api_key: "aB3dE5fG7hJ9kL1mN3pQ5rS7tU"', "aB3dE5fG7hJ9kL1mN3pQ5rS7tU"),
         ('"db": "host=db user=app password=gxp3uK.OI dbname=x"', "gxp3uK.OI"),
+        # obfuscated word-shaped values (CredData keeps the case pattern): random
+        # letters are not words
+        ('password = "Xqvbtrk-Wzlpnf-4821"', "Xqvbtrk-Wzlpnf-4821"),
+        ("token: xmzycnt.dxsgoj.hjslnh", "xmzycnt.dxsgoj.hjslnh"),
+        ("secret = QvnrTbzwXklq", "QvnrTbzwXklq"),
         # a secret-like key keeps a digest-shaped value
         (
             "API_TOKEN=e713762e7d3e32fed803115cf93e04bca9fcc9a6",
