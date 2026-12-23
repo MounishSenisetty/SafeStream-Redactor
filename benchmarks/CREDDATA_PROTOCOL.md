@@ -74,3 +74,90 @@ document set; no detector was re-run or changed.
 Also reported, descriptively: false alarms split by CredData's label (`F`, not a
 credential; `X`, a test value, example or placeholder), and SafeStream's fully
 redacted rate across confidence thresholds compared at matched false-alarm rates.
+
+## Phase II, objective 4: code profile (fixed before scoring)
+
+Goal from the Phase II proposal: false-alarm rate (FA) at or below 0.09 with a
+fully redacted rate (FR) of at least 0.52.
+
+- **What changed:** a `code` detection profile (`detectors/code_values.py`) that
+  drops generic secrets which are code constructs: references, type
+  annotations, templates, calls, translated labels, word-built names, digests,
+  URL and path parts. Vendor-format credentials are never dropped.
+- **Where it was chosen:** only on `benchmarks/credential_dev`. That set holds
+  lines from 12 pinned open-source repositories that are not in CredData
+  (`repos.json`), with synthetic values planted in keyed lines. Its scores at the
+  freeze are in `research/results/raw/2026-12-19_credential_dev.json`. No CredData
+  line, prediction or error was looked at while the profile was designed. The
+  only CredData run before the freeze reproduced the published baseline.
+- **Primary system:** `safestream-python-code-credentials`, which is the code
+  profile scanning credential entity types only, as gitleaks and TruffleHog do.
+- **Also reported, descriptively:** `safestream-python-code` (all types) and
+  `safestream-python` (current default).
+- **Metrics:** the same FR and FA as above, on the corrected document set.
+  These are scored once, at the commit that adds this section, and are
+  reported whatever the result.
+
+### Result (scored once, commit 4592097)
+
+| System | FR | FA |
+|---|---|---|
+| `safestream-python-code-credentials` (primary) | 0.518 | 0.160 |
+| `safestream-python-code` | 0.519 | 0.204 |
+| `safestream-python` (current default) | 0.724 | 0.361 |
+| pattern tiers at `3d2c6ac` (reference) | 0.548 | 0.178 |
+| gitleaks 8.28.0 (reference) | 0.398 | 0.023 |
+
+**The objective was not met.** Compared with the current default, the profile
+cuts false alarms by 56% (0.361 to 0.160), but FA stays above 0.09 and FR falls
+just under 0.52. Against the published pattern-tier result it is about the same
+trade-off, not a better one. The development set predicted a recall loss of 0.003
+(0.834 to 0.830), while the real loss on CredData was 0.21. So the planted
+positives do not represent CredData's credentials, and the dev set's positives are
+the next thing to fix. Anything changed after this result must be chosen on
+development data again and frozen again before CredData is rescored.
+Files: `research/results/raw/2026-12-19_creddata_code_profile*.json` and
+`2026-12-19_checkpoints_creddata/`.
+
+## Phase II, objective 4, round 2 (fixed before scoring)
+
+This is the second look at CredData. It is disclosed as adaptive: the only
+thing taken from round 1's result was that the dev set's planted values were
+unrealistic. No CredData line, prediction or error was examined.
+
+- **Dev set, round 2:** half the planted values are now handmade shapes made of
+  words, digits and a special. Every planted value is then obfuscated the way
+  CredData's public builder (`obfuscate_creds.py`) obfuscates real values: each
+  letter or digit becomes a random one of the same class, and other characters
+  are kept. On this set the round-1 filter lost 0.08 recall, against the 0.003
+  round 1 predicted, which is closer to the 0.21 seen on CredData.
+- **Filter change:** "is this a word?" is now decided by a letter-pair model
+  (`detectors/_bigrams.py`, generated from the dev repositories by
+  `benchmarks/credential_dev/bigrams.py`) instead of a vowel test. A reference
+  (`p.token`, `form.Password`) now needs its parts to be words or short handles.
+- **Dev scores at this freeze**
+  (`research/results/raw/2026-12-23_credential_dev_round2.json`):
+  - default-credentials: FR 0.645, false alarms 0.373 on keyed lines and 0.072
+    on entropy lines;
+  - code-credentials: FR 0.644, false alarms 0.152 and 0.020.
+- **Systems, metrics and target:** the same as round 1. The primary system is
+  still `safestream-python-code-credentials`.
+
+### Result, round 2 (scored once, commit 2b3cf2d)
+
+| System | FR | FA |
+|---|---|---|
+| `safestream-python-code-credentials` (primary) | 0.547 | 0.199 |
+| `safestream-python-code` | 0.547 | 0.228 |
+| round 1 primary (`4592097`) | 0.518 | 0.160 |
+| current default | 0.724 | 0.361 |
+| pattern tiers at `3d2c6ac` (reference) | 0.548 | 0.178 |
+
+**The objective is still not met.** FR now clears 0.52, but FA is 0.199, more
+than twice the 0.09 target. That is 45% below the current default and slightly
+worse than the published pattern-tier trade-off. The round-2 dev set predicted a
+recall cost of 0.001, but the cost on CredData was 0.18, so the dev set still does
+not hold CredData's credential shapes. Closing that gap would need a labelled
+development sample of real credentials, such as a repository-disjoint slice of
+CredData itself, declared as dev under a new protocol. Further rounds against
+this frozen test set would overfit it, so none are planned.

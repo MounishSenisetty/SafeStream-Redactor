@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterable, Iterator
 from safestream_redactor._atomic import atomic_output
 from safestream_redactor.calibration import Calibrator
 from safestream_redactor.detectors.base import Detector, requirements_of
+from safestream_redactor.detectors.code_values import CodeValueFilter
 from safestream_redactor.detectors.columns import MAX_HEADER, ColumnDetector, header_spec
 from safestream_redactor.detectors.contextual import ContextualScorer
 from safestream_redactor.detectors.custom import CustomDetector
@@ -78,6 +79,10 @@ PROFILES: dict[str, dict[str, bool]] = {
         "use_urls": True,
         "use_prose_values": True,
     },
+    # source code and configuration files: generic secrets that are code
+    # constructs (references, types, templates, digests, identifiers) are dropped
+    # (detectors/code_values.py)
+    "code": {"use_code_filter": True},
 }
 
 
@@ -178,8 +183,14 @@ class Redactor:
         because logs and code are full of such shapes; on in the prose profile.
         With the prose profile the optional spaCy tier also keeps a person's
         title with the name and skips generic institution words.
+    use_code_filter:
+        Drop generic secrets that are code constructs rather than values: field
+        references (``password: form.Password``), type annotations, templates
+        (``${{ secrets.X }}``), calls, digests and word-built identifiers
+        (``detectors/code_values.py``). Off by default, because in logs an
+        unquoted ``token=abcDef`` is a value; on in the code profile.
     profile:
-        ``"default"`` or ``"prose"`` (see :data:`PROFILES`). A profile only sets
+        ``"default"``, ``"prose"`` or ``"code"`` (see :data:`PROFILES`). A profile only sets
         the tiers you leave unset (``None``): ``profile="prose", use_dates=False``
         keeps dates off. Unknown names raise ``ValueError``.
     calibrator:
@@ -237,6 +248,7 @@ class Redactor:
         use_urls: bool | None = None,
         use_prose_values: bool | None = None,
         use_log_usernames: bool = False,
+        use_code_filter: bool | None = None,
         profile: str = "default",
         calibrator: Calibrator | None = None,
         extra_detectors: Iterable[Detector] = (),
@@ -261,6 +273,8 @@ class Redactor:
             use_urls = PROFILES[profile].get("use_urls", False)
         if use_prose_values is None:
             use_prose_values = PROFILES[profile].get("use_prose_values", False)
+        if use_code_filter is None:
+            use_code_filter = PROFILES[profile].get("use_code_filter", False)
         self.profile = profile
         _validate_streaming_args(chunk_size, overlap, min_confidence)
         self.policy = policy or RedactionPolicy()
@@ -413,6 +427,11 @@ class Redactor:
         # contextual tier also contributes trigger-gated detections of its own
         if resolved_types is None or EntityType.SSN in resolved_types:
             self._detectors.append(self._scorer)
+        # emits nothing; listed so the overlap covers the context it reads
+        self._code_filter: CodeValueFilter | None = None
+        if use_code_filter:
+            self._code_filter = CodeValueFilter()
+            self._detectors.append(self._code_filter)
         logger.debug("detector tiers active: %s", [d.name for d in self._detectors])
 
         self._reject_non_streaming_detectors()
@@ -547,6 +566,8 @@ class Redactor:
             if self._types is not None:
                 found = [d for d in found if d.entity_type in self._types]
             raw.extend(found)
+        if self._code_filter is not None:
+            raw = self._code_filter.apply(text, raw)
         self._scorer.adjust(text, raw)
         if self.calibrator is not None:
             for det in raw:
