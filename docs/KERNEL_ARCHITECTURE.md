@@ -1,8 +1,11 @@
 # Kernel-assisted interception — architecture RFC
 
-**Status:** proposed (Phase 1 of the kernel-assisted DLP track). Nothing here is
-implemented yet. This document fixes the design before any eBPF or daemon code
-lands, and records where the original brief was changed and why.
+**Status:** shelved (2026-12-24). Not scheduled, and nothing here is implemented;
+the open decisions in §13 stay unresolved until the track is picked up again. The
+file-handoff side already exists as `safestream fanotify` (see
+[FANOTIFY.md](FANOTIFY.md)); the eBPF network path does not. Kept as the design
+record: it fixes the design before any eBPF or daemon code lands, and records
+where the original brief was changed and why.
 
 **Scope in one line:** redirect outbound connections and file handoffs from
 selected workloads through a local redaction daemon, using eBPF and fanotify for
@@ -483,7 +486,7 @@ probes for it at runtime.
 
 ---
 
-## 13. Open decisions (need an owner's call before Phase 3b)
+## 13. Open decisions (deferred with the RFC; need an owner's call before Phase 3b)
 
 1. **TLS termination (§6 A).** Adopting a local CA is a deployment and policy
    commitment, not just code. If it is declined, the network path redacts
