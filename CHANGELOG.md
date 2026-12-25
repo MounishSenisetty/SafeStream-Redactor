@@ -38,6 +38,9 @@ Notable changes to this project. The format follows
 
 ### Fixed
 
+- **The `onnx` extra crashed on a fresh install.** `tokenizers` 1.0 removed
+  `Tokenizer.no_padding()`, which the ONNX tier calls. The extra now requires
+  `tokenizers<1`.
 - **A card followed by another number** (audit finding G). Both card rules are greedy,
   so `4111111111111111 10 items` was matched with the trailing `10`, failed Luhn and
   was not redacted at all, and `card 4111 1111 1111 1111 10.1.2.3` took the address's
