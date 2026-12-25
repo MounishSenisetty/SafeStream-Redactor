@@ -253,3 +253,7 @@ Caveats: this is the third time CredData documents were scored; the dev slice wa
 labelled by CredData's annotators, not by this project; the test slice's FR and FA
 are not comparable with the full-corpus numbers of earlier rounds; and gitleaks is
 a newer version than the Phase I reference (0.023 FA on the full corpus).
+
+Reproduce: `python -m benchmarks.credential_dev.round3_score code test` (and
+`default`, `gitleaks`; for round 2, put a `2b3cf2d` checkout's `src` first on
+PYTHONPATH).
