@@ -208,3 +208,25 @@ CredData's own human annotators.
   and 2 scored the whole corpus, which includes this test slice). Those scores were
   looked at before this round; that exposure is a limitation of the result, not
   removed by the split.
+
+### Round 3 tuning on the dev slice (before freeze)
+
+New rules in `CodeValueFilter` are **structural**: they do not ask whether a value
+reads as a word, because CredData's obfuscation turns real values into random
+letters and a word test would partly score that artifact. They drop: printf verbs
+(`%[3]s`), empty values, boolean literals, values with whitespace, comparisons
+(`==X`), message sends and calls (`[self`, `clone(`), scope operators (`Token::X`),
+nullable types (`String!`), a value equal to its own key name, numeric and version
+literals (`0x40000`, `^2.2.1`), `###X###` / `%%X%%` markers, a short list of
+well-known test values (`123456`, `asdf`, `some_api_key`), public-key material, and
+values under a private-key label too short to be key material (< 32 characters).
+
+| Dev slice (code profile, credential types) | FR | FR excl. repo `2ba83c6a` | FA |
+|---|---|---|---|
+| round 2 freeze `2b3cf2d` | 0.463 | 0.540 | 0.198 |
+| round 3 (this freeze) | 0.460 | 0.534 | 0.068 |
+
+One dev repository (`2ba83c6a`, crypto test vectors) holds 3,353 of the 6,976 dev
+gold values and 30% of the gold-free documents, so dev numbers are also shown
+without it: excluding it, dev FA moves from 0.179 to 0.083. Dev numbers are not
+the result.
