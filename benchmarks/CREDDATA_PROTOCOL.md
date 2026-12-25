@@ -162,7 +162,7 @@ development sample of real credentials, such as a repository-disjoint slice of
 CredData itself, declared as dev under a new protocol. Further rounds against
 this frozen test set would overfit it, so none are planned.
 
-## Round 3: not run (2026-12-25)
+## Round 3 options without SecretBench (2026-12-25, superseded below)
 
 CredData has been scored twice (rounds 1 and 2). No third round was run, because
 no labelled development set of real credentials is available that is both
@@ -183,3 +183,28 @@ The objective therefore stays **not met** at FA 0.199 and FR 0.547. If SecretBen
 access is granted, round 3 is: deduplicate it against CredData by repository, tune
 on it only, freeze, score CredData once, and report that the test set has then been
 used three times.
+
+## Round 3 protocol (fixed 2026-12-25, before any round-3 result was looked at)
+
+SecretBench access was requested and not answered, so round 3 uses the second
+option above: a **repository-disjoint dev slice of CredData**, labelled by
+CredData's own human annotators.
+
+- **Split.** `benchmarks/credential_dev/creddata_split.py`: a repository is dev when
+  SHA-256(`round3:` + repository id) falls in the lowest 30% of the range. Result
+  (`round3_split.json`): dev 99 repositories, 23,723 documents (6,976 gold values,
+  16,800 gold-free); test 238 repositories, 39,983 documents (7,650 gold values,
+  32,717 gold-free). The split was computed from repository ids only.
+- **Tuning.** Only on the dev slice, as many iterations as needed. Dev scores are
+  reported but are not the result.
+- **Freeze.** The configuration is committed before the test slice is scored, and the
+  test slice is scored **once**.
+- **Primary system.** `safestream-python-code-credentials` at the freeze. Target on the
+  test slice: FA ≤ 0.09 with FR ≥ 0.52.
+- **Comparisons.** Every reference system is rescored on the **same test slice**
+  (current default, round 2 freeze `2b3cf2d`, gitleaks), since the full-corpus
+  numbers are not comparable with a slice.
+- **Disclosure.** This is the **third** time CredData documents are scored (rounds 1
+  and 2 scored the whole corpus, which includes this test slice). Those scores were
+  looked at before this round; that exposure is a limitation of the result, not
+  removed by the split.
