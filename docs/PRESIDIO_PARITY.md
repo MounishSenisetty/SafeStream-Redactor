@@ -54,7 +54,7 @@ garbage. `tests/test_operators.py` checks streaming == whole for every operator.
 | Multiprocessing across cores | **Have** | `parallel.py`; byte-identical to sequential, seam-checked |
 | `mmap` / zero-copy ingestion | **Declined** | measured: detection, not input I/O, is the bottleneck; `docs/ZERO_COPY.md`. Workers already read their own byte ranges and never ship payloads over IPC |
 | `regex` / Hyperscan / re2 backend | **Declined** | re2 cannot compile 10 of 23 patterns and changes output on Unicode; `docs/PERFORMANCE_BACKENDS.md`. The Rust core is the accelerator that kept output byte-identical |
-| Fast-path triage (prefilter, then regex/checksum, then entropy, then NER) | **Mostly have** | anchor prefilter is ~25x on secret-sparse text. **Gap:** NER runs on all text when enabled (0.04 MB/s); gating it on cheap ambiguity signals is the largest untried NER-tier lever |
+| Fast-path triage (prefilter, then regex/checksum, then entropy, then NER) | **Mostly have** | anchor prefilter is ~25x on secret-sparse text. **Tried and declined (2026-12-25):** a line-level gate for the spaCy tier (send the model only lines with a capitalised word that is not a sentence opener, plus neighbours) gave no speedup where it should help: 0.0616 vs 0.0698 MB/s on the 1 MB adversarial log corpus (gated is noise-level slower) and 0.0269 vs 0.0271 on LogHub Linux, because log lines are full of capitalised words (`Jun`, `Failed`, hostnames). On presidio-research prose it was 1.1x faster with char recall 0.648 vs 0.657 (CIs overlap). Recall was unchanged elsewhere, so the gate is safe but not worth its code. A gate would need a signal cheaper than capitalisation, such as the ONNX tier's cue-and-title-run windows, which already exist |
 
 ## Interfaces and operations
 
