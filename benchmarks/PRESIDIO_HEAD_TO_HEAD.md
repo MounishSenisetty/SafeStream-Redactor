@@ -20,7 +20,7 @@ thread per system, isolated virtualenvs, one scorer, 95% bootstrap CIs over docu
 
 | Tier | System | Char P | Char R | Char F1 | Entity F1 (partial) | MB/s | Tool RSS |
 |---|---|---|---|---|---|---|---|
-| Pattern, no ML | **safestream-python** | 0.993 | 0.211 | **0.349** [0.317, 0.384] | 0.293 | **0.59** | **3 MB** |
+| Pattern, no ML | **safestream-python** | 0.993 | 0.211 | **0.349** [0.317, 0.384] | 0.293 | **0.59** | **3-4 MB** |
 | Pattern, no ML | presidio-regex | 0.999 | 0.161 | 0.277 [0.239, 0.318] | 0.221 | 0.13 | 90 MB |
 | Same spaCy model | **safestream prose + NER** | 0.906 [0.887, 0.925] | 0.657 | **0.762** [0.740, 0.784] | 0.700 | 0.0174 | 139 MB |
 | Same spaCy model | presidio-sm | 0.856 [0.835, 0.878] | 0.644 | 0.735 [0.713, 0.756] | 0.624 | 0.0132 | 141 MB |
@@ -28,7 +28,7 @@ thread per system, isolated virtualenvs, one scorer, 95% bootstrap CIs over docu
 ## What this does and does not show
 
 * **Pattern tier:** SafeStream finds more (char recall 0.211 vs 0.161) at equal precision,
-  runs **4.6x** faster and in a fraction of the memory. The F1 intervals overlap slightly,
+  runs about **4.5x** faster and in a fraction of the memory. The F1 intervals overlap slightly,
   so call the accuracy edge "ahead, not conclusively".
 * **NER tier, same model:** SafeStream is more precise (0.906 vs 0.856, intervals do not
   overlap) and its F1 and entity F1 point estimates are higher, but the F1 intervals
