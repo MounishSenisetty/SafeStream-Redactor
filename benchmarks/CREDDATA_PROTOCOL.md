@@ -161,3 +161,25 @@ not hold CredData's credential shapes. Closing that gap would need a labelled
 development sample of real credentials, such as a repository-disjoint slice of
 CredData itself, declared as dev under a new protocol. Further rounds against
 this frozen test set would overfit it, so none are planned.
+
+## Round 3: not run (2026-12-25)
+
+CredData has been scored twice (rounds 1 and 2). No third round was run, because
+no labelled development set of real credentials is available that is both
+freely obtainable and disjoint from CredData:
+
+- **SecretBench** (Basak et al., MSR 2023; 97,479 labelled candidates, 15,084 true
+  secrets) fits, but access needs an email to the authors and a signed data
+  protection agreement, so the team has to request it. Its repositories would also
+  have to be checked against CredData's and overlapping ones removed before use.
+- **A repository-disjoint slice of CredData** declared as dev would work under a
+  new protocol, but the remaining test slice would then be smaller than the one
+  the Phase I and round 1–2 numbers come from, so results would not be comparable.
+- **The synthetic dev set** used in rounds 1 and 2 has twice failed to predict the
+  recall cost on CredData (0.004 and 0.001 predicted; 0.21 and 0.18 observed), so a
+  third round tuned on it would not be evidence of anything.
+
+The objective therefore stays **not met** at FA 0.199 and FR 0.547. If SecretBench
+access is granted, round 3 is: deduplicate it against CredData by repository, tune
+on it only, freeze, score CredData once, and report that the test set has then been
+used three times.
