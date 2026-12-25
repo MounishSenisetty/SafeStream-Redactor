@@ -8,6 +8,14 @@ Notable changes to this project. The format follows
 
 ### Added
 
+- **National ids of eight European countries**, default on and checksum-validated: Spain
+  (DNI/NIE), Italy (codice fiscale), France (NIR), the Netherlands (BSN), Sweden
+  (personnummer), Poland (PESEL), Germany (Steuer-ID) and Finland (HETU). Distinctive
+  shapes (a letter-bearing id, a hyphenated date id, a spaced NIR) are found alone; a bare
+  digit run needs a cue word (`BSN`, `PESEL`, ...). Tested against each country's published
+  example number and its one-digit-off variant. Measured on this repo plus the benign
+  corpora (4.4 M characters) and 2.3 M characters of random numbers: no false hits. The
+  hyphenated Swedish shape alone accepts 0.7% of random `NNNNNN-NNNN` strings.
 - `examples/make_demo_logs.py`: seeded fake logs (`app.log`, `nginx_access.log`,
   `events.jsonl`, `prod.env`, a zero-findings `clean.log`, and a ~1 MB file under the
   browser demo's cap), each with a ready `/redact` request body.

@@ -1,6 +1,6 @@
 # SafeStream-Redactor vs Microsoft Presidio — like-for-like
 
-> **Not reproduced (2026-10-03).** The figures below come from an earlier harness and
+> **See [PRESIDIO_HEAD_TO_HEAD.md](PRESIDIO_HEAD_TO_HEAD.md) for the 2026-12-25 re-measurement.** **Not reproduced (2026-10-03).** The figures below come from an earlier harness and
 > environment and were not reproduced by the Phase 0 baseline (`benchmarks/harness.py`,
 > isolated per-tool virtualenvs, one thread per tool, dev splits). Treat them as
 > historical. Current measured numbers: the README's Evaluation section and
