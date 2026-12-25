@@ -1,0 +1,1075 @@
+{
+ "corpus": "presidio_research",
+ "split": "test",
+ "n_docs": 750,
+ "source_revision": "0cb365021884d849c5bc21957de67c91943c1662",
+ "previously_exposed": null,
+ "corpus_notes": "",
+ "corpus_skipped": [],
+ "has_necessity": false,
+ "has_negatives": true,
+ "has_scope": true,
+ "environment": {
+  "date": "2026-12-25T06:14:52+00:00",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.80GHz",
+  "physical_cores": 4,
+  "logical_cores": 4,
+  "power": "no battery (AC)",
+  "power_plan": null,
+  "os": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "multiprocessing_start_method": "fork",
+  "python": "3.13.18",
+  "versions": {
+   "safestream-redactor": "1.0.0",
+   "safestream-redactor-native": null,
+   "presidio-analyzer": null,
+   "spacy": null,
+   "spacy-huggingface-pipelines": null,
+   "en-core-web-sm": null,
+   "en-core-web-lg": null,
+   "onnxruntime": "1.29.0",
+   "tokenizers": null,
+   "transformers": null,
+   "torch": null,
+   "numpy": "2.5.3"
+  },
+  "commit": "f0210673e9be0f8ac1211f775c863a6e0d6b2a7f",
+  "dirty": false
+ },
+ "isolated_venvs": "/tmp/venvs",
+ "systems": {
+  "safestream-python-prose-spacy": "ner",
+  "safestream-python": "pattern",
+  "presidio-sm": "ner"
+ },
+ "runs": {
+  "safestream-python-prose-spacy": {
+   "system": "safestream-python-prose-spacy",
+   "load_s": 2.2878709999999955,
+   "bytes": 63678,
+   "peak_rss_mb": 160.8984375,
+   "tool_rss_mb": 139.44140625,
+   "python": "/tmp/venvs/safestream/bin/python",
+   "versions": {
+    "safestream-redactor": "1.0.0",
+    "safestream-redactor-native": null,
+    "presidio-analyzer": null,
+    "spacy": "3.8.21",
+    "spacy-huggingface-pipelines": null,
+    "en-core-web-sm": "3.8.0",
+    "en-core-web-lg": null,
+    "onnxruntime": null,
+    "tokenizers": null,
+    "transformers": null,
+    "torch": null,
+    "numpy": "2.5.5"
+   },
+   "heavy_modules_loaded": [
+    "spacy"
+   ],
+   "threads": 1,
+   "power_at_end": "no battery (AC)",
+   "analyze_s": 3.6673172099979183,
+   "mb_s": 0.01736364659877244,
+   "p50_ms": 4.622466000000713,
+   "p99_ms": 8.895677999817053
+  },
+  "safestream-python": {
+   "system": "safestream-python",
+   "load_s": 0.04320308899991687,
+   "bytes": 63678,
+   "peak_rss_mb": 25.83203125,
+   "tool_rss_mb": 4.44921875,
+   "python": "/tmp/venvs/safestream/bin/python",
+   "versions": {
+    "safestream-redactor": "1.0.0",
+    "safestream-redactor-native": null,
+    "presidio-analyzer": null,
+    "spacy": "3.8.21",
+    "spacy-huggingface-pipelines": null,
+    "en-core-web-sm": "3.8.0",
+    "en-core-web-lg": null,
+    "onnxruntime": null,
+    "tokenizers": null,
+    "transformers": null,
+    "torch": null,
+    "numpy": "2.5.5"
+   },
+   "heavy_modules_loaded": [],
+   "threads": 1,
+   "power_at_end": "no battery (AC)",
+   "analyze_s": 0.10762290400020902,
+   "mb_s": 0.5916770281526349,
+   "p50_ms": 0.11721099986061745,
+   "p99_ms": 0.5005299999538693
+  },
+  "presidio-sm": {
+   "system": "presidio-sm",
+   "load_s": 1.5508901000000606,
+   "bytes": 63678,
+   "peak_rss_mb": 162.51171875,
+   "tool_rss_mb": 141.203125,
+   "python": "/tmp/venvs/presidio/bin/python",
+   "versions": {
+    "safestream-redactor": null,
+    "safestream-redactor-native": null,
+    "presidio-analyzer": "2.2.366",
+    "spacy": "3.8.21",
+    "spacy-huggingface-pipelines": null,
+    "en-core-web-sm": "3.8.0",
+    "en-core-web-lg": null,
+    "onnxruntime": null,
+    "tokenizers": null,
+    "transformers": null,
+    "torch": null,
+    "numpy": "2.4.6"
+   },
+   "heavy_modules_loaded": [
+    "spacy"
+   ],
+   "threads": 1,
+   "power_at_end": "no battery (AC)",
+   "analyze_s": 4.8396923289972165,
+   "mb_s": 0.013157447968018677,
+   "p50_ms": 5.89819200013153,
+   "p99_ms": 12.809585000013612
+  }
+ },
+ "scores": {
+  "systems": {
+   "safestream-python-prose-spacy": {
+    "point": {
+     "char_p": 0.9062652790389047,
+     "char_r": 0.6569620253164556,
+     "char_f1": 0.7617342296063639,
+     "entity_recall_covered": 0.6406025824964132,
+     "ent_p_partial": 0.7809187279151943,
+     "ent_r_partial": 0.6341463414634146,
+     "ent_f1_partial": 0.6999208234362629,
+     "ent_p_strict": 0.6439929328621908,
+     "ent_r_strict": 0.5229555236728838,
+     "ent_f1_strict": 0.5771971496437054,
+     "mandatory_recall": 0.0,
+     "no_leak_doc_rate": 0.0,
+     "fp_doc_rate": 0.07936507936507936,
+     "scope_char_p": 0.905339634619454,
+     "scope_char_r": 0.6667532467532468,
+     "scope_char_f1": 0.7679420827474795,
+     "scope_fully_redacted": 0.6557998483699773
+    },
+    "ci95": {
+     "char_p": [
+      0.8865458483118773,
+      0.924804190454938
+     ],
+     "char_r": [
+      0.6287705701116931,
+      0.6866057405150314
+     ],
+     "char_f1": [
+      0.740402207566448,
+      0.7836131920100672
+     ],
+     "entity_recall_covered": [
+      0.6102160326449955,
+      0.6721970996550385
+     ],
+     "ent_p_partial": [
+      0.75,
+      0.8105600626578136
+     ],
+     "ent_r_partial": [
+      0.6031725506797495,
+      0.6652805225121514
+     ],
+     "ent_f1_partial": [
+      0.6744690845175487,
+      0.7252779552281408
+     ],
+     "ent_p_strict": [
+      0.6082608429306543,
+      0.6776041738841234
+     ],
+     "ent_r_strict": [
+      0.4918537497616662,
+      0.5582050806830257
+     ],
+     "ent_f1_strict": [
+      0.5472411071419587,
+      0.6093476465969191
+     ],
+     "mandatory_recall": [
+      0.0,
+      0.0
+     ],
+     "no_leak_doc_rate": [
+      0.0,
+      0.0
+     ],
+     "fp_doc_rate": [
+      0.017543859649122806,
+      0.1470708775313404
+     ],
+     "scope_char_p": [
+      0.8855473687348172,
+      0.9241357785755477
+     ],
+     "scope_char_r": [
+      0.6368358199364543,
+      0.6977900088099994
+     ],
+     "scope_char_f1": [
+      0.7459868139296039,
+      0.7900095362728558
+     ],
+     "scope_fully_redacted": [
+      0.6247081638253907,
+      0.6893125995316159
+     ]
+    },
+    "per_type": {
+     "AGE": {
+      "gold": 32,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "CREDIT_CARD": {
+      "gold": 65,
+      "pred": 60,
+      "p_partial": 1.0,
+      "r_partial": 0.9230769230769231,
+      "f1_partial": 0.9600000000000001,
+      "p_strict": 1.0,
+      "r_strict": 0.9230769230769231,
+      "f1_strict": 0.9600000000000001
+     },
+     "DATE_TIME": {
+      "gold": 60,
+      "pred": 56,
+      "p_partial": 0.9464285714285714,
+      "r_partial": 0.8833333333333333,
+      "f1_partial": 0.9137931034482758,
+      "p_strict": 0.9464285714285714,
+      "r_strict": 0.8833333333333333,
+      "f1_strict": 0.9137931034482758
+     },
+     "EMAIL_ADDRESS": {
+      "gold": 21,
+      "pred": 21,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     },
+     "IBAN_CODE": {
+      "gold": 14,
+      "pred": 13,
+      "p_partial": 1.0,
+      "r_partial": 0.9285714285714286,
+      "f1_partial": 0.962962962962963,
+      "p_strict": 1.0,
+      "r_strict": 0.9285714285714286,
+      "f1_strict": 0.962962962962963
+     },
+     "ID": {
+      "gold": 3,
+      "pred": 5,
+      "p_partial": 0.6,
+      "r_partial": 1.0,
+      "f1_partial": 0.7499999999999999,
+      "p_strict": 0.6,
+      "r_strict": 1.0,
+      "f1_strict": 0.7499999999999999
+     },
+     "IP_ADDRESS": {
+      "gold": 2,
+      "pred": 2,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     },
+     "LOCATION": {
+      "gold": 482,
+      "pred": 218,
+      "p_partial": 0.591743119266055,
+      "r_partial": 0.2676348547717842,
+      "f1_partial": 0.36857142857142855,
+      "p_strict": 0.42660550458715596,
+      "r_strict": 0.19294605809128632,
+      "f1_strict": 0.26571428571428574
+     },
+     "NRP": {
+      "gold": 28,
+      "pred": 46,
+      "p_partial": 0.5652173913043478,
+      "r_partial": 0.9285714285714286,
+      "f1_partial": 0.7027027027027025,
+      "p_strict": 0.4782608695652174,
+      "r_strict": 0.7857142857142857,
+      "f1_strict": 0.5945945945945946
+     },
+     "ORGANIZATION": {
+      "gold": 128,
+      "pred": 265,
+      "p_partial": 0.22264150943396227,
+      "r_partial": 0.4609375,
+      "f1_partial": 0.30025445292620867,
+      "p_strict": 0.17735849056603772,
+      "r_strict": 0.3671875,
+      "f1_strict": 0.23918575063613234
+     },
+     "PERSON": {
+      "gold": 439,
+      "pred": 384,
+      "p_partial": 0.7369791666666666,
+      "r_partial": 0.6446469248291572,
+      "f1_partial": 0.6877278250303767,
+      "p_strict": 0.6015625,
+      "r_strict": 0.5261958997722096,
+      "f1_strict": 0.5613608748481167
+     },
+     "PHONE_NUMBER": {
+      "gold": 53,
+      "pred": 38,
+      "p_partial": 1.0,
+      "r_partial": 0.7169811320754716,
+      "f1_partial": 0.8351648351648352,
+      "p_strict": 0.9736842105263158,
+      "r_strict": 0.6981132075471698,
+      "f1_strict": 0.8131868131868132
+     },
+     "TITLE": {
+      "gold": 43,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "URL": {
+      "gold": 18,
+      "pred": 18,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     },
+     "US_SSN": {
+      "gold": 6,
+      "pred": 6,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     }
+    }
+   },
+   "safestream-python": {
+    "point": {
+     "char_p": 0.9933412604042806,
+     "char_r": 0.21149367088607596,
+     "char_f1": 0.34873721561260695,
+     "entity_recall_covered": 0.17647058823529413,
+     "ent_p_partial": 0.9204545454545454,
+     "ent_r_partial": 0.17431850789096126,
+     "ent_f1_partial": 0.29312424607961396,
+     "ent_p_strict": 0.803030303030303,
+     "ent_r_strict": 0.15208034433285508,
+     "ent_f1_strict": 0.25572979493365494,
+     "mandatory_recall": 0.0,
+     "no_leak_doc_rate": 0.0,
+     "fp_doc_rate": 0.0,
+     "scope_char_p": 0.9933412604042806,
+     "scope_char_r": 0.21698701298701298,
+     "scope_char_f1": 0.35617139202728626,
+     "scope_fully_redacted": 0.1865049279757392
+    },
+    "ci95": {
+     "char_p": [
+      0.9899435838641406,
+      0.9963593336275375
+     ],
+     "char_r": [
+      0.1888929528285456,
+      0.23799326007478983
+     ],
+     "char_f1": [
+      0.31740253721600536,
+      0.3837936481096133
+     ],
+     "entity_recall_covered": [
+      0.15539460337735034,
+      0.20106166375799883
+     ],
+     "ent_p_partial": [
+      0.8864376130198914,
+      0.9541714211618257
+     ],
+     "ent_r_partial": [
+      0.15417135754303155,
+      0.19836975926500441
+     ],
+     "ent_f1_partial": [
+      0.2642240394357695,
+      0.32691169883161
+     ],
+     "ent_p_strict": [
+      0.7540920554854981,
+      0.8496288798920378
+     ],
+     "ent_r_strict": [
+      0.1314694060409958,
+      0.17677183728401494
+     ],
+     "ent_f1_strict": [
+      0.224508316676185,
+      0.2923178016726404
+     ],
+     "mandatory_recall": [
+      0.0,
+      0.0
+     ],
+     "no_leak_doc_rate": [
+      0.0,
+      0.0
+     ],
+     "fp_doc_rate": [
+      0.0,
+      0.0
+     ],
+     "scope_char_p": [
+      0.9899435838641406,
+      0.9963593336275375
+     ],
+     "scope_char_r": [
+      0.19351362947414005,
+      0.24386881798173815
+     ],
+     "scope_char_f1": [
+      0.32387532465126695,
+      0.3915194204903447
+     ],
+     "scope_fully_redacted": [
+      0.16323487153482083,
+      0.21332676937333486
+     ]
+    },
+    "per_type": {
+     "AGE": {
+      "gold": 32,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "CREDIT_CARD": {
+      "gold": 65,
+      "pred": 60,
+      "p_partial": 1.0,
+      "r_partial": 0.9230769230769231,
+      "f1_partial": 0.9600000000000001,
+      "p_strict": 1.0,
+      "r_strict": 0.9230769230769231,
+      "f1_strict": 0.9600000000000001
+     },
+     "DATE_TIME": {
+      "gold": 60,
+      "pred": 7,
+      "p_partial": 1.0,
+      "r_partial": 0.11666666666666667,
+      "f1_partial": 0.208955223880597,
+      "p_strict": 1.0,
+      "r_strict": 0.11666666666666667,
+      "f1_strict": 0.208955223880597
+     },
+     "EMAIL_ADDRESS": {
+      "gold": 21,
+      "pred": 21,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     },
+     "IBAN_CODE": {
+      "gold": 14,
+      "pred": 13,
+      "p_partial": 1.0,
+      "r_partial": 0.9285714285714286,
+      "f1_partial": 0.962962962962963,
+      "p_strict": 1.0,
+      "r_strict": 0.9285714285714286,
+      "f1_strict": 0.962962962962963
+     },
+     "ID": {
+      "gold": 3,
+      "pred": 5,
+      "p_partial": 0.6,
+      "r_partial": 1.0,
+      "f1_partial": 0.7499999999999999,
+      "p_strict": 0.6,
+      "r_strict": 1.0,
+      "f1_strict": 0.7499999999999999
+     },
+     "IP_ADDRESS": {
+      "gold": 2,
+      "pred": 2,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     },
+     "LOCATION": {
+      "gold": 482,
+      "pred": 50,
+      "p_partial": 0.54,
+      "r_partial": 0.056016597510373446,
+      "f1_partial": 0.10150375939849625,
+      "p_strict": 0.1,
+      "r_strict": 0.01037344398340249,
+      "f1_strict": 0.018796992481203006
+     },
+     "NRP": {
+      "gold": 28,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "ORGANIZATION": {
+      "gold": 128,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "PERSON": {
+      "gold": 439,
+      "pred": 62,
+      "p_partial": 0.9838709677419355,
+      "r_partial": 0.13895216400911162,
+      "f1_partial": 0.2435129740518962,
+      "p_strict": 0.8548387096774194,
+      "r_strict": 0.12072892938496584,
+      "f1_strict": 0.21157684630738524
+     },
+     "PHONE_NUMBER": {
+      "gold": 53,
+      "pred": 38,
+      "p_partial": 1.0,
+      "r_partial": 0.7169811320754716,
+      "f1_partial": 0.8351648351648352,
+      "p_strict": 0.9736842105263158,
+      "r_strict": 0.6981132075471698,
+      "f1_strict": 0.8131868131868132
+     },
+     "TITLE": {
+      "gold": 43,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "URL": {
+      "gold": 18,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "US_SSN": {
+      "gold": 6,
+      "pred": 6,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     }
+    }
+   },
+   "presidio-sm": {
+    "point": {
+     "char_p": 0.855538368417513,
+     "char_r": 0.6441012658227848,
+     "char_f1": 0.734914353389757,
+     "entity_recall_covered": 0.6233859397417504,
+     "ent_p_partial": 0.5937702790395847,
+     "ent_r_partial": 0.6563845050215208,
+     "ent_f1_partial": 0.6235093696763202,
+     "ent_p_strict": 0.5022712524334848,
+     "ent_r_strict": 0.5552367288378766,
+     "ent_f1_strict": 0.527427597955707,
+     "mandatory_recall": 0.0,
+     "no_leak_doc_rate": 0.0,
+     "fp_doc_rate": 0.07936507936507936,
+     "scope_char_p": 0.8545306785859407,
+     "scope_char_r": 0.6554805194805194,
+     "scope_char_f1": 0.7418861712135465,
+     "scope_fully_redacted": 0.6391205458680819
+    },
+    "ci95": {
+     "char_p": [
+      0.8348912601795206,
+      0.8776102188575291
+     ],
+     "char_r": [
+      0.6146406632728673,
+      0.675044887798034
+     ],
+     "char_f1": [
+      0.7130592933061766,
+      0.755763337546006
+     ],
+     "entity_recall_covered": [
+      0.5934623770904606,
+      0.6536099746998977
+     ],
+     "ent_p_partial": [
+      0.5622628938492072,
+      0.6228764216559162
+     ],
+     "ent_r_partial": [
+      0.6272473936257231,
+      0.6859991710164098
+     ],
+     "ent_f1_partial": [
+      0.5970611026014416,
+      0.6484240405952055
+     ],
+     "ent_p_strict": [
+      0.4727915301541075,
+      0.5313981520644993
+     ],
+     "ent_r_strict": [
+      0.5244931442327821,
+      0.5862965025937079
+     ],
+     "ent_f1_strict": [
+      0.500482108800973,
+      0.5529553419343841
+     ],
+     "mandatory_recall": [
+      0.0,
+      0.0
+     ],
+     "no_leak_doc_rate": [
+      0.0,
+      0.0
+     ],
+     "fp_doc_rate": [
+      0.017543859649122806,
+      0.1470708775313404
+     ],
+     "scope_char_p": [
+      0.8336019450164711,
+      0.8766623605950786
+     ],
+     "scope_char_r": [
+      0.6255472151421315,
+      0.6876966959945106
+     ],
+     "scope_char_f1": [
+      0.7203696312448923,
+      0.7635027578935502
+     ],
+     "scope_fully_redacted": [
+      0.607660279539671,
+      0.6707676178551948
+     ]
+    },
+    "per_type": {
+     "AGE": {
+      "gold": 32,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "CREDIT_CARD": {
+      "gold": 65,
+      "pred": 49,
+      "p_partial": 1.0,
+      "r_partial": 0.7538461538461538,
+      "f1_partial": 0.8596491228070176,
+      "p_strict": 1.0,
+      "r_strict": 0.7538461538461538,
+      "f1_strict": 0.8596491228070176
+     },
+     "DATE_TIME": {
+      "gold": 60,
+      "pred": 385,
+      "p_partial": 0.15584415584415584,
+      "r_partial": 1.0,
+      "f1_partial": 0.2696629213483146,
+      "p_strict": 0.12207792207792208,
+      "r_strict": 0.7833333333333333,
+      "f1_strict": 0.21123595505617979
+     },
+     "EMAIL_ADDRESS": {
+      "gold": 21,
+      "pred": 21,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     },
+     "IBAN_CODE": {
+      "gold": 14,
+      "pred": 14,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     },
+     "ID": {
+      "gold": 3,
+      "pred": 122,
+      "p_partial": 0.02459016393442623,
+      "r_partial": 1.0,
+      "f1_partial": 0.048,
+      "p_strict": 0.02459016393442623,
+      "r_strict": 1.0,
+      "f1_strict": 0.048
+     },
+     "IP_ADDRESS": {
+      "gold": 2,
+      "pred": 2,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     },
+     "LOCATION": {
+      "gold": 482,
+      "pred": 160,
+      "p_partial": 0.5875,
+      "r_partial": 0.1950207468879668,
+      "f1_partial": 0.2928348909657321,
+      "p_strict": 0.55625,
+      "r_strict": 0.18464730290456433,
+      "f1_strict": 0.2772585669781932
+     },
+     "NRP": {
+      "gold": 28,
+      "pred": 29,
+      "p_partial": 0.6206896551724138,
+      "r_partial": 0.6428571428571429,
+      "f1_partial": 0.6315789473684211,
+      "p_strict": 0.6206896551724138,
+      "r_strict": 0.6428571428571429,
+      "f1_strict": 0.6315789473684211
+     },
+     "ORGANIZATION": {
+      "gold": 128,
+      "pred": 280,
+      "p_partial": 0.21071428571428572,
+      "r_partial": 0.4609375,
+      "f1_partial": 0.2892156862745098,
+      "p_strict": 0.16785714285714284,
+      "r_strict": 0.3671875,
+      "f1_strict": 0.23039215686274508
+     },
+     "PERSON": {
+      "gold": 439,
+      "pred": 394,
+      "p_partial": 0.700507614213198,
+      "r_partial": 0.6287015945330297,
+      "f1_partial": 0.6626650660264106,
+      "p_strict": 0.6269035532994924,
+      "r_strict": 0.5626423690205011,
+      "f1_strict": 0.5930372148859544
+     },
+     "PHONE_NUMBER": {
+      "gold": 53,
+      "pred": 40,
+      "p_partial": 0.8,
+      "r_partial": 0.6037735849056604,
+      "f1_partial": 0.6881720430107526,
+      "p_strict": 0.775,
+      "r_strict": 0.5849056603773585,
+      "f1_strict": 0.6666666666666666
+     },
+     "TITLE": {
+      "gold": 43,
+      "pred": 0,
+      "p_partial": 0.0,
+      "r_partial": 0.0,
+      "f1_partial": 0.0,
+      "p_strict": 0.0,
+      "r_strict": 0.0,
+      "f1_strict": 0.0
+     },
+     "URL": {
+      "gold": 18,
+      "pred": 39,
+      "p_partial": 0.46153846153846156,
+      "r_partial": 1.0,
+      "f1_partial": 0.631578947368421,
+      "p_strict": 0.46153846153846156,
+      "r_strict": 1.0,
+      "f1_strict": 0.631578947368421
+     },
+     "US_SSN": {
+      "gold": 6,
+      "pred": 6,
+      "p_partial": 1.0,
+      "r_partial": 1.0,
+      "f1_partial": 1.0,
+      "p_strict": 1.0,
+      "r_strict": 1.0,
+      "f1_strict": 1.0
+     }
+    }
+   }
+  },
+  "paired_diff_ci95": {
+   "safestream-python-prose-spacy - safestream-python": {
+    "char_p": [
+     -0.10665419144779466,
+     -0.08677424804898382,
+     -0.06863150811948006
+    ],
+    "char_r": [
+     0.416025743990876,
+     0.44452769919910085,
+     0.47454010690830867
+    ],
+    "char_f1": [
+     0.380885087359075,
+     0.4123287979897,
+     0.44260595304777123
+    ],
+    "entity_recall_covered": [
+     0.43348577534538607,
+     0.4624593014066698,
+     0.49333627287815535
+    ],
+    "ent_p_partial": [
+     -0.17966028548645435,
+     -0.14022298249163034,
+     -0.10271075474480948
+    ],
+    "ent_r_partial": [
+     0.428650740376901,
+     0.4580042095539244,
+     0.49222394718922524
+    ],
+    "ent_f1_partial": [
+     0.3704120046766338,
+     0.4049621356093084,
+     0.43900461512670597
+    ],
+    "ent_f1_strict": [
+     0.28118846477386056,
+     0.32048303406650624,
+     0.35654061228837636
+    ],
+    "mandatory_recall": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "no_leak_doc_rate": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fp_doc_rate": [
+     0.017543859649122806,
+     0.07792207792207792,
+     0.1470708775313404
+    ],
+    "scope_char_f1": [
+     0.3799068588478655,
+     0.4110583748976733,
+     0.4416673690893568
+    ],
+    "scope_fully_redacted": [
+     0.43764770452740276,
+     0.4675227684936423,
+     0.5000096824167312
+    ]
+   },
+   "safestream-python-prose-spacy - presidio-sm": {
+    "char_p": [
+     0.03699535767004279,
+     0.05036160729040734,
+     0.06469495132372756
+    ],
+    "char_r": [
+     -0.0007061679958326876,
+     0.01308848300693588,
+     0.028178870124159774
+    ],
+    "char_f1": [
+     0.015944924734979986,
+     0.02680491767031329,
+     0.0388408542140347
+    ],
+    "entity_recall_covered": [
+     -0.0007310881446820766,
+     0.017301046348126292,
+     0.038719037206091
+    ],
+    "ent_p_partial": [
+     0.16405378332475104,
+     0.1874540052049828,
+     0.20986195315734305
+    ],
+    "ent_r_partial": [
+     -0.03804142979454866,
+     -0.02207710560896975,
+     -0.005558505727128015
+    ],
+    "ent_f1_partial": [
+     0.05962758177328172,
+     0.07665634762010581,
+     0.09350234615963847
+    ],
+    "ent_f1_strict": [
+     0.03163639168488098,
+     0.04954810370434248,
+     0.0700928800545784
+    ],
+    "mandatory_recall": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "no_leak_doc_rate": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fp_doc_rate": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "scope_char_f1": [
+     0.015115520645719466,
+     0.026041567530471876,
+     0.03825975711613335
+    ],
+    "scope_fully_redacted": [
+     -0.0015253735292434512,
+     0.016929590809498463,
+     0.03662353017366609
+    ]
+   },
+   "safestream-python - presidio-sm": {
+    "char_p": [
+     0.11718559529153631,
+     0.13722786811228682,
+     0.1591908117413057
+    ],
+    "char_r": [
+     -0.4642779688062663,
+     -0.4320753961069795,
+     -0.3991463343550889
+    ],
+    "char_f1": [
+     -0.41766191144485804,
+     -0.3854424031116209,
+     -0.3499727857862964
+    ],
+    "entity_recall_covered": [
+     -0.4797756402435383,
+     -0.44551937025097854,
+     -0.4113873152164292
+    ],
+    "ent_p_partial": [
+     0.2852626247371983,
+     0.32672090008423316,
+     0.3683382371012628
+    ],
+    "ent_r_partial": [
+     -0.512337638920762,
+     -0.4810306118264578,
+     -0.44699312945119396
+    ],
+    "ent_f1_partial": [
+     -0.3694139819550541,
+     -0.3289607397303369,
+     -0.28440974596460666
+    ],
+    "ent_f1_strict": [
+     -0.31106020378811994,
+     -0.27052752088315213,
+     -0.2278366446898434
+    ],
+    "mandatory_recall": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "no_leak_doc_rate": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fp_doc_rate": [
+     -0.1470708775313404,
+     -0.07792207792207792,
+     -0.017543859649122806
+    ],
+    "scope_char_f1": [
+     -0.4179041284094486,
+     -0.3849734350252903,
+     -0.3489751249136051
+    ],
+    "scope_fully_redacted": [
+     -0.4869538839953246,
+     -0.4509878989880792,
+     -0.4158919212851956
+    ]
+   }
+  }
+ },
+ "command": "python -m benchmarks.harness --corpus presidio_research --split test --systems safestream-python-prose-spacy safestream-python presidio-sm --bootstrap 1000 --venv-root /tmp/venvs --allow-battery --json /tmp/out/pr_test2.json --md /tmp/out/pr_test2.md"
+}
