@@ -162,7 +162,7 @@ development sample of real credentials, such as a repository-disjoint slice of
 CredData itself, declared as dev under a new protocol. Further rounds against
 this frozen test set would overfit it, so none are planned.
 
-## Round 3: not run (2026-12-25)
+## Round 3 options without SecretBench (2026-12-25, superseded below)
 
 CredData has been scored twice (rounds 1 and 2). No third round was run, because
 no labelled development set of real credentials is available that is both
@@ -183,3 +183,77 @@ The objective therefore stays **not met** at FA 0.199 and FR 0.547. If SecretBen
 access is granted, round 3 is: deduplicate it against CredData by repository, tune
 on it only, freeze, score CredData once, and report that the test set has then been
 used three times.
+
+## Round 3 protocol (fixed 2026-12-25, before any round-3 result was looked at)
+
+SecretBench access was requested and not answered, so round 3 uses the second
+option above: a **repository-disjoint dev slice of CredData**, labelled by
+CredData's own human annotators.
+
+- **Split.** `benchmarks/credential_dev/creddata_split.py`: a repository is dev when
+  SHA-256(`round3:` + repository id) falls in the lowest 30% of the range. Result
+  (`round3_split.json`): dev 99 repositories, 23,723 documents (6,976 gold values,
+  16,800 gold-free); test 238 repositories, 39,983 documents (7,650 gold values,
+  32,717 gold-free). The split was computed from repository ids only.
+- **Tuning.** Only on the dev slice, as many iterations as needed. Dev scores are
+  reported but are not the result.
+- **Freeze.** The configuration is committed before the test slice is scored, and the
+  test slice is scored **once**.
+- **Primary system.** `safestream-python-code-credentials` at the freeze. Target on the
+  test slice: FA ≤ 0.09 with FR ≥ 0.52.
+- **Comparisons.** Every reference system is rescored on the **same test slice**
+  (current default, round 2 freeze `2b3cf2d`, gitleaks), since the full-corpus
+  numbers are not comparable with a slice.
+- **Disclosure.** This is the **third** time CredData documents are scored (rounds 1
+  and 2 scored the whole corpus, which includes this test slice). Those scores were
+  looked at before this round; that exposure is a limitation of the result, not
+  removed by the split.
+
+### Round 3 tuning on the dev slice (before freeze)
+
+New rules in `CodeValueFilter` are **structural**: they do not ask whether a value
+reads as a word, because CredData's obfuscation turns real values into random
+letters and a word test would partly score that artifact. They drop: printf verbs
+(`%[3]s`), empty values, boolean literals, values with whitespace, comparisons
+(`==X`), message sends and calls (`[self`, `clone(`), scope operators (`Token::X`),
+nullable types (`String!`), a value equal to its own key name, numeric and version
+literals (`0x40000`, `^2.2.1`), `###X###` / `%%X%%` markers, a short list of
+well-known test values (`123456`, `asdf`, `some_api_key`), public-key material, and
+values under a private-key label too short to be key material (< 32 characters).
+
+| Dev slice (code profile, credential types) | FR | FR excl. repo `2ba83c6a` | FA |
+|---|---|---|---|
+| round 2 freeze `2b3cf2d` | 0.463 | 0.540 | 0.198 |
+| round 3 (this freeze) | 0.460 | 0.534 | 0.068 |
+
+One dev repository (`2ba83c6a`, crypto test vectors) holds 3,353 of the 6,976 dev
+gold values and 30% of the gold-free documents, so dev numbers are also shown
+without it: excluding it, dev FA moves from 0.179 to 0.083. Dev numbers are not
+the result.
+
+### Round 3 result on the test slice (scored once, 2026-12-25)
+
+Test slice: 238 repositories, 39,983 documents, 7,650 gold values, 32,717 gold-free
+documents. Raw: `research/results/raw/2026-12-25-creddata-round3-test.jsonl`.
+
+| System (same test slice) | FR | FA |
+|---|---|---|
+| **round 3 freeze `801f477`** (code profile, credential types) | **0.615** | **0.125** |
+| round 2 freeze `2b3cf2d` (code profile, credential types) | 0.622 | 0.199 |
+| current default (all types) | 0.642 | 0.382 |
+| gitleaks 8.30.1 | 0.192 | 0.005 |
+
+**The objective is still not met.** FA fell 37% against round 2 on the same slice
+(0.199 → 0.125) for 0.007 of FR, and FR stays above 0.52, but FA is still above the
+0.09 target. The dev slice predicted FA 0.068 (0.083 without its dominant
+repository), so the gap between dev and test is smaller than in rounds 1 and 2 but
+still real.
+
+Caveats: this is the third time CredData documents were scored; the dev slice was
+labelled by CredData's annotators, not by this project; the test slice's FR and FA
+are not comparable with the full-corpus numbers of earlier rounds; and gitleaks is
+a newer version than the Phase I reference (0.023 FA on the full corpus).
+
+Reproduce: `python -m benchmarks.credential_dev.round3_score code test` (and
+`default`, `gitleaks`; for round 2, put a `2b3cf2d` checkout's `src` first on
+PYTHONPATH).

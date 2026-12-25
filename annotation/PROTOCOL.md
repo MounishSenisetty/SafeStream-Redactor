@@ -66,4 +66,13 @@ SafeStream type names (configured in `label_studio.xml`).
 
 ## Change log
 
-(none yet)
+- **2026-12-25, corpus (before any labelling).** 155 public samples collected; the
+  remaining ~45 are to be consented contributions. Length fixed at 50 to 500 words.
+  Sources: Hindi, Telugu and Tamil Wikipedia talk pages (105; CC BY-SA 4.0; only
+  sections with signatures from two or more users, no bot or mass-message posts,
+  at least half the letters in the target script, wiki markup reduced to text) and
+  the Stack Exchange dump of 2025-12-31 (50: interpersonal, workplace, es and pt
+  Stack Overflow; CC BY-SA 2.5/3.0/4.0 by post date). Text is kept encrypted outside
+  the repository; `annotation/split.json` holds ids and SHA-256 hashes only
+  (78 dev, 77 test, source-disjoint). Hindi is under-represented (12) because most
+  Hindi talk pages are bot or English notices.

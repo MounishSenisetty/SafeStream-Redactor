@@ -103,3 +103,52 @@ def test_streaming_equals_whole_document():
     for size in (1, 7, 100, 1023, 4096):
         chunks = [text[i : i + size] for i in range(0, len(text), size)]
         assert "".join(r.redact_stream(chunks)) == whole
+
+
+# round 3: structural rules (judged without word-likeness)
+import pytest as _pytest  # noqa: E402
+
+from safestream_redactor import Redactor as _Redactor  # noqa: E402
+
+_CODE = _Redactor(profile="code")
+
+
+def _secrets(line: str) -> list[str]:
+    return [d.text for d in _CODE.detect(line) if d.entity_type.value in ("secret", "api_key")]
+
+
+@_pytest.mark.parametrize(
+    "line",
+    [
+        '  private_key      = "%[3]s"',
+        "    user = new_user(password: '', password_confirmation: '')",
+        "          conn->bits.proxy_user_passwd = TRUE; /* enable it */",
+        '                o.ClientSecret = "Test Secret";',
+        "      if( eOnePass==ONEPASS_MULTI ){",
+        "\t\tpass = [self proxyPassword];",
+        "  secret: String! @isUnique",
+        "\t\tAppSecret: appSecret,",
+        "  Token::ILLEGAL,",
+        "    this.token = symbol:clone();",
+        "\tCREDUI_FLAGS_GENERIC_CREDENTIALS = 0x40000",
+        '            "minipass": "^2.2.1"',
+        'PDBADMINPASSWORD = "###ORACLE_PWD###"',
+        "        $pass = 'asdf';",
+        "    uri: https://example.org/v2?key=some_api_key",
+        "PrivateKey=ALICE_cf_sect163r1",
+        "PublicKey=SECP384R1_RFC5903-PUBLIC",
+    ],
+)
+def test_round3_code_constructs_dropped(line: str) -> None:
+    assert _secrets(line) == []
+
+
+@_pytest.mark.parametrize(
+    "line",
+    [
+        'db_password = "Xq7#vR2!mK9pL4zT"',
+        "client_secret: 9f8e7d6c5b4a39281706f5e4d3c2b1a0",
+    ],
+)
+def test_round3_real_values_kept(line: str) -> None:
+    assert _secrets(line)

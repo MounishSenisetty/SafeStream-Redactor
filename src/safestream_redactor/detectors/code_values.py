@@ -204,6 +204,83 @@ def _path_like(token: str, min_parts: int = 3) -> bool:
     )
 
 
+# a printf verb anywhere in the value: ``"%[3]s"``, ``"key=%s&x=1"``
+_FORMAT_VERB = re.compile(r"%(?:\[\d+\])?[-+ #0-9.]*[sdvqxf]\b")
+# the key a value is assigned to: ``AppSecret: ``, ``"client_secret" => ``
+_KEY_BEFORE = re.compile(r"([A-Za-z_][\w.-]*)[\"']?\s*(?::=|=>|[:=])\s*[\"'`]?\Z")
+_PRIVATE_KEY = re.compile(r"(?i)priv(?:ate)?[-_ ]?key[\"']?\s*(?::=|=>|[:=])\s*[\"'`]?\Z")
+_PUBLIC = re.compile(
+    r"(?i)(?:public|peer)[-_ ]?key|\bpub(?:lic)?\b[\"']?\s*[:=]|BEGIN [A-Z ]*PUBLIC KEY"
+)
+_LITERALS = frozenset(["true", "false", "yes", "no", "on", "off"])
+_NUMERIC = re.compile(r"\A[-+]?(?:0x[0-9a-fA-F]+|\d{1,8})\Z")
+_SEMVER = re.compile(r"\A[~^=<>v]*\d+\.\d+(?:\.\d+)?(?:[-+.][\w.]+)?\Z")
+_MARKER = re.compile(r"\A(?:#{2,}|%{2,}|@{2,}|_{2,})[A-Za-z_]\w*(?:#{2,}|%{2,}|@{2,}|_{2,})\Z")
+# values that test suites and docs use in place of a credential (as in the allowlists
+# of common secret scanners); a real secret is not one of these
+_PLACEHOLDERS = frozenset(
+    [
+        "foo",
+        "bar",
+        "baz",
+        "qux",
+        "foobar",
+        "asdf",
+        "asdfgh",
+        "qwerty",
+        "qwerty123",
+        "abc",
+        "abc123",
+        "abcdef",
+        "admin",
+        "admin123",
+        "root",
+        "toor",
+        "guest",
+        "letmein",
+        "welcome",
+        "changeit",
+        "secret123",
+        "password1",
+        "password123",
+        "pass123",
+        "pa55word",
+        "p@ssw0rd",
+        "xxx",
+        "xxxx",
+        "xxxxx",
+        "xxxxxx",
+    ]
+)
+_PLACEHOLDER_PREFIX = re.compile(r"(?i)\A(?:my|some|your|fake|dummy|sample|example|mock|test)[-_]")
+
+
+def _code_syntax(raw: str, v: str, left: str) -> bool:
+    """Structural signs that the "value" is code, judged without asking whether it
+    reads as a word (so the rule does not depend on how a corpus obfuscates values):
+    nothing left once quotes go (``''``), a literal (``TRUE;``), whitespace inside
+    (``"Test Secret"``), a comparison (``==ONEPASS``), a message send or index
+    (``[self``), a call (``clone(``), a nullable type (``String!``), or the key's
+    own name (``AppSecret: appSecret``)."""
+    if not v or v.lower() in _LITERALS or re.search(r"\s", v):
+        return True
+    if raw.startswith(("=", ":")) or v.startswith(("[", "(", '@"', "@'")):
+        return True  # ``==ONEPASS``, ``Token::ILLEGAL``, ``[self``, ``@"x"``
+    if "(" in v or "->" in v:
+        return True
+    if _NUMERIC.match(v) or _SEMVER.match(v) or _MARKER.match(v):
+        return True  # ``0x40000``, ``-0x7``, ``^2.2.1``, ``###ORACLE_PWD###``, ``%%PWD%%``
+    if v.lower() in _PLACEHOLDERS or _PLACEHOLDER_PREFIX.match(v):
+        return True  # well-known test values: ``123456``, ``asdf``, ``some_api_key``
+    if v[-1] in "!?" and v[:-1].lower() in _TYPE_WORDS:
+        return True
+    m = _KEY_BEFORE.search(left)
+    norm = re.sub(r"[^a-z0-9]", "", v.lower())
+    if not m or len(norm) < 3:
+        return False
+    return norm == re.sub(r"[^a-z0-9]", "", m.group(1).split(".")[-1].lower())
+
+
 def not_a_secret(text: str, det: Detection) -> bool:
     """True when the generic secret ``det`` is a code construct, not a value."""
     value = text[det.start : det.end]
@@ -224,8 +301,16 @@ def not_a_secret(text: str, det: Detection) -> bool:
         return True  # ``CatsService``, ``MISSING_DEP``, ``token-value``, ``basic-auth-secret``
     if low in _TYPE_WORDS or _GENERIC_TYPE.match(v) or low in _CRED_WORDS:
         return True
-    if _TEMPLATE.search(v):
+    if _TEMPLATE.search(v) or _FORMAT_VERB.search(v):
         return True
+    if _code_syntax(value, v, left) or "::" in v:
+        return True
+    if value.startswith("`") and right[:1].isspace():
+        return True  # shell command substitution: ``KEY=`echo $X | rev```
+    if _PRIVATE_KEY.search(left) and len(v) < 32:
+        return True  # key material is long; ``PrivateKey=ALICE_cf_sect163r1`` names a key
+    if _PUBLIC.search(left) or v.upper().endswith("_PUB"):
+        return True  # public-key material: ``PublicKey=``, ``-----BEGIN PUBLIC KEY-----``
     rstrip = right.lstrip()
     if rstrip.startswith("(") and re.fullmatch(rf"{_IDENT}(?:\.{_IDENT})*", v) and _named_parts(v):
         return True  # a call: ``password = getpass(...)``
