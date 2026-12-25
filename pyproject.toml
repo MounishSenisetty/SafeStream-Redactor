@@ -137,6 +137,8 @@ markers = [
   "memory: long-running constant-memory tests on large generated files (run with: pytest -m memory -o addopts='')",
 ]
 testpaths = ["tests"]
+# benchmarks/ is imported by tests; do not depend on collection order
+pythonpath = ["."]
 
 [tool.coverage.run]
 source = ["safestream_redactor"]
