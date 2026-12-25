@@ -1,0 +1,22 @@
+<!-- Label Studio config for the objective 5 study. Labels are SafeStream entity
+     types so adjudicated gold feeds benchmarks.evaluate without a label map. -->
+<View>
+  <Header value="$source · $lang"/>
+  <Labels name="label" toName="text">
+    <Label value="person" background="#e45756"/>
+    <Label value="email" background="#4c78a8"/>
+    <Label value="phone" background="#f58518"/>
+    <Label value="address" background="#54a24b"/>
+    <Label value="username" background="#b279a2"/>
+    <Label value="dob" background="#9d755d"/>
+    <Label value="id_number" background="#72b7b2"/>
+    <Label value="in_aadhaar" background="#eeca3b"/>
+    <Label value="in_pan" background="#ff9da6"/>
+    <Label value="credit_card" background="#bab0ac"/>
+    <Label value="iban" background="#79706e"/>
+    <Label value="ipv4" background="#d67195"/>
+    <Label value="secret" background="#2f2f2f"/>
+    <Label value="url_credentials" background="#5f5f5f"/>
+  </Labels>
+  <Text name="text" value="$text" granularity="symbol"/>
+</View>
