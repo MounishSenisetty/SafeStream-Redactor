@@ -19,7 +19,7 @@ overlooked. Numbers come from [`benchmarks/PRESIDIO_COMPARISON.md`](../benchmark
 | Shannon-entropy secrets and tokens | **Have** | `detectors/entropy.py` (+ compound-secret tier) |
 | Context-aware scoring (boost/suppress by nearby words) | **Have** | `detectors/contextual.py` (48-character left window), `labeled_id.py` cue cascade |
 | Custom recognizers by config or plugin | **Have** | `--custom-regex`, TOML `[custom]`, entry-point plugins |
-| EU national IDs (DE, ES, IT, FR, ...) | **Gap** | only IBAN is covered; add per-country tiers when a use case names them |
+| EU national IDs: ES DNI/NIE, IT codice fiscale, FR NIR, NL BSN, SE personnummer, PL PESEL, DE Steuer-ID, FI HETU | **Added** | `detectors/regional.py`, default on, checksum-validated; a bare digit run needs a cue word. Measured: 0 hits in 4.4 M characters of benign text and 0 in 2.3 M characters of random numbers. Other countries remain a gap |
 
 The regional tier is **off by default** (`Redactor(use_regional=True)`, `--regional`, or
 naming a regional type in `types`): enabling it changes what existing deployments

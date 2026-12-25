@@ -75,3 +75,48 @@ def test_uncued_or_invalid_numbers_are_left_alone(text: str) -> None:
 def test_naming_a_checksum_type_enables_only_that_tier() -> None:
     assert Redactor(types=["nhs_number"]).redact("nhs 9434765919") == "nhs [REDACTED]"
     assert Redactor(types=["email"]).redact("nhs 9434765919") == "nhs 9434765919"
+
+
+# --- European national identifiers (published example numbers) -----------------
+
+
+@pytest.mark.parametrize(
+    ("text", "rule"),
+    [
+        ("dni 12345678Z", "es_dni"),
+        ("NIF 12345678-Z", "es_dni"),
+        ("X1234567L", "es_dni"),
+        ("codice RSSMRA85T10A562S", "it_codice_fiscale"),
+        ("NIR 1 84 12 76 451 089 46", "fr_nir"),
+        ("insee 184127645108946", "fr_nir"),
+        ("BSN 111222333", "nl_bsn"),
+        ("personnummer 8112289874", "se_personnummer"),
+        ("pnr 811228-9874", "se_personnummer"),
+        ("PESEL 44051401359", "pl_pesel"),
+        ("Steuer-ID 65929970489", "de_steuer_id"),
+        ("hetu 131052-308T", "fi_hetu"),
+    ],
+)
+def test_european_ids_are_found(text: str, rule: str) -> None:
+    assert rules(text) == [rule]
+    assert Redactor().redact(text).endswith("[REDACTED]")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "12345678Z",  # a bare DNI needs a cue or a hyphen
+        "12345678A",  # wrong check letter
+        "RSSMRA85T10A562X",  # wrong check letter
+        "111222333",  # a bare nine digits is not a BSN
+        "BSN 111222334",  # fails the 11-proof
+        "pesel 44051401350",
+        "44051401359",  # no cue
+        "Steuer-ID 65929970480",
+        "pnr 811228-9875",  # Luhn
+        "131052-308X",
+        "184127645108946",  # a bare 15-digit run is an order id as often as a NIR
+    ],
+)
+def test_european_ids_need_checksum_and_context(text: str) -> None:
+    assert rules(text) == []

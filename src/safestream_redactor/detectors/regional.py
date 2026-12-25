@@ -140,6 +140,123 @@ def nric_ok(value: str) -> bool:
     return _NRIC_TABLE[value[0]][total % 11] == value[8]
 
 
+# --- European national identifiers ------------------------------------------
+
+_DNI_LETTERS = "TRWAGMYFPDXBNJZSQVHLCKE"
+
+
+def es_dni_ok(value: str) -> bool:
+    """Spanish DNI (8 digits) or NIE (X/Y/Z + 7 digits): check letter is n mod 23."""
+    v = value.upper()
+    if len(v) != 9 or not v[-1].isalpha():
+        return False
+    body = v[:-1].translate(str.maketrans("XYZ", "012"))
+    return body.isdigit() and _DNI_LETTERS[int(body) % 23] == v[-1]
+
+
+_CF_ODD = {
+    **dict(zip("0123456789", (1, 0, 5, 7, 9, 13, 15, 17, 19, 21), strict=True)),
+    **dict(
+        zip(
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+            (
+                *(1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22),
+                25,
+                24,
+                23,
+            ),
+            strict=True,
+        )
+    ),
+}
+
+
+def it_codice_fiscale_ok(value: str) -> bool:
+    """Italian codice fiscale: the 16th letter is the odd/even-position sum mod 26."""
+    v = value.upper()
+    if len(v) != 16:
+        return False
+    total = 0
+    for i, ch in enumerate(v[:15]):
+        if ch not in _CF_ODD:
+            return False
+        total += _CF_ODD[ch] if i % 2 == 0 else (int(ch) if ch.isdigit() else ord(ch) - 65)
+    return chr(65 + total % 26) == v[15]
+
+
+def fr_nir_ok(digits: str) -> bool:
+    """French NIR (social security number): 13 digits plus a key, ``97 - n mod 97``.
+    Corsican departments 2A/2B are written with the letter and count as 19 / 18."""
+    d = digits.upper().replace("2A", "19", 1).replace("2B", "18", 1)
+    if len(d) != 15 or not d.isdigit() or d[0] not in "12":
+        return False
+    return 97 - int(d[:13]) % 97 == int(d[13:])
+
+
+def nl_bsn_ok(digits: str) -> bool:
+    """Dutch BSN: the '11-proof' (weights 9..2 and -1, sum divisible by 11)."""
+    if len(digits) != 9 or not digits.isdigit() or digits == "0" * 9:
+        return False
+    weights = (9, 8, 7, 6, 5, 4, 3, 2, -1)
+    return sum(int(d) * w for d, w in zip(digits, weights, strict=True)) % 11 == 0
+
+
+def _luhn_ok(digits: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        n = int(ch) * (2 if i % 2 else 1)
+        total += n - 9 if n > 9 else n
+    return total % 10 == 0
+
+
+def se_personnummer_ok(digits10: str) -> bool:
+    """Swedish personnummer (10 digits YYMMDDNNNC): a plausible date and a Luhn check
+    digit. Samordningsnummer (day + 60) is accepted too."""
+    if len(digits10) != 10 or not digits10.isdigit():
+        return False
+    day = int(digits10[4:6])
+    day = day - 60 if day > 60 else day
+    return 1 <= int(digits10[2:4]) <= 12 and 1 <= day <= 31 and _luhn_ok(digits10)
+
+
+def pl_pesel_ok(digits: str) -> bool:
+    """Polish PESEL: weights 1,3,7,9 repeating over ten digits, check = (10 - sum) mod 10."""
+    if len(digits) != 11 or not digits.isdigit():
+        return False
+    total = sum(int(d) * w for d, w in zip(digits[:10], (1, 3, 7, 9) * 3, strict=False))
+    return (10 - total % 10) % 10 == int(digits[10])
+
+
+def de_steuer_id_ok(digits: str) -> bool:
+    """German tax id (11 digits): ISO 7064 mod 11,10, and in the first ten digits one
+    digit appears two or three times (never more) with at most two in a row."""
+    if len(digits) != 11 or not digits.isdigit() or digits[0] == "0":
+        return False
+    first = digits[:10]
+    if max(first.count(c) for c in set(first)) not in (2, 3):
+        return False
+    if any(first[i] == first[i + 1] == first[i + 2] for i in range(8)):
+        return False
+    prod = 10
+    for ch in first:
+        total = (int(ch) + prod) % 10 or 10
+        prod = total * 2 % 11
+    return (11 - prod) % 10 == int(digits[10])
+
+
+_HETU_CHARS = "0123456789ABCDEFHJKLMNPRSTUVWXY"
+
+
+def fi_hetu_ok(value: str) -> bool:
+    """Finnish henkilotunnus DDMMYYCZZZQ: a plausible date and check char (n mod 31)."""
+    v = value.upper()
+    if len(v) != 11 or v[6] not in "+-ABCDEFUVWXY" or not (v[:6] + v[7:10]).isdigit():
+        return False
+    if not (1 <= int(v[2:4]) <= 12 and 1 <= int(v[:2]) <= 31):
+        return False
+    return _HETU_CHARS[int(v[:6] + v[7:10]) % 31] == v[10]
+
+
 _B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 
@@ -215,6 +332,27 @@ _ACN_CUE = re.compile(r"(?:\bacn|company number)[^\n]{0,32}$", re.IGNORECASE)
 _TFN_CUE = re.compile(r"(?:\btfn|tax file)[^\n]{0,32}$", re.IGNORECASE)
 _MEDICARE_CUE = re.compile(r"medicare[^\n]{0,32}$", re.IGNORECASE)
 _ITIN_CUE = re.compile(r"(?:\bitin|taxpayer id)[^\n]{0,32}$", re.IGNORECASE)
+
+# European national ids. Distinctive shapes (a letter-bearing id, a hyphenated
+# date-based id) are accepted on a valid checksum alone; a bare digit run needs a cue.
+_ES_ID = re.compile(rf"{_B}(?:[XYZxyz]\d{{7}}|\d{{8}})-?[A-Za-z]{_E}")
+_IT_CF = re.compile(rf"{_B}[A-Za-z]{{6}}\d{{2}}[A-Za-z]\d{{2}}[A-Za-z]\d{{3}}[A-Za-z]{_E}")
+_S = r"[ .]?"
+_FR_NIR = re.compile(
+    rf"{_B}([12]{_S}\d{{2}}{_S}\d{{2}}{_S}(?:\d{{2}}|2[ABab]){_S}\d{{3}}{_S}\d{{3}}{_S}\d{{2}}){_E}"
+)
+_NINE_BSN = re.compile(rf"{_B}(\d{{9}}){_E}")
+_SE_PNR = re.compile(rf"{_B}(?:\d{{2}})?(\d{{6}})([-+]?)(\d{{4}}){_E}")
+_ELEVEN = re.compile(rf"{_B}(\d{{11}}){_E}")
+_FI_HETU = re.compile(rf"{_B}\d{{6}}[-+A-FU-Yabcdefu-y]\d{{3}}[0-9A-Za-z]{_E}")
+_ES_CUE = re.compile(r"(?:\bdni|\bnie|\bnif|documento|identidad)[^\n]{0,32}$", re.IGNORECASE)
+_FR_CUE = re.compile(r"(?:\bnir|insee|s[ée]curit[ée] sociale|social security)[^\n]{0,32}$", re.I)
+_NL_CUE = re.compile(r"(?:\bbsn|burgerservice|sofi)[^\n]{0,32}$", re.IGNORECASE)
+_SE_CUE = re.compile(r"(?:personnummer|personal identity|\bpnr)[^\n]{0,32}$", re.IGNORECASE)
+_PL_CUE = re.compile(r"pesel[^\n]{0,32}$", re.IGNORECASE)
+_DE_CUE = re.compile(
+    r"(?:steuer-?id|steueridentifikation|identifikationsnummer|\bidnr)[^\n]{0,32}$", re.I
+)
 
 _NHS_CUE = re.compile(r"nhs[^\n]{0,32}$", re.IGNORECASE)
 _AADHAAR_CUE = re.compile(r"(?:aadhaar|aadhar|uidai|uid)[^\n]{0,32}$", re.IGNORECASE)
@@ -313,12 +451,48 @@ class RegionalDetector:
 
 class ChecksumIdDetector(RegionalDetector):
     """Identifiers with a published checksum, on by default: IBAN, UK NHS, India
-    Aadhaar, Australian ABN/ACN/TFN/Medicare, Singapore NRIC/FIN, and the US ITIN
-    (IRS-assigned group ranges); also India's PAN (a strict structure) and Indian
-    mobile numbers (ten digits starting 6-9). Shape-only identifiers with weaker
-    structure (NINO, crypto addresses) stay in the opt-in regional tier."""
+    Aadhaar, Australian ABN/ACN/TFN/Medicare, Singapore NRIC/FIN, the US ITIN
+    (IRS-assigned group ranges), and the national ids of Spain, Italy, France, the
+    Netherlands, Sweden, Poland, Germany and Finland; also India's PAN (a strict
+    structure) and Indian mobile numbers (ten digits starting 6-9). Shape-only
+    identifiers with weaker structure (NINO, crypto addresses) stay in the opt-in regional tier."""
 
     name = "checksum_id"
+
+    def _european(self, text: str) -> list[Detection]:
+        out: list[Detection] = []
+        emit, cued = self._emit, self._cued
+        idn = EntityType.ID_NUMBER
+        for m in _ES_ID.finditer(text):
+            v = m.group().replace("-", "")
+            # a NIE starts with X, Y or Z; a bare DNI (eight digits) needs a hyphen or a cue
+            if es_dni_ok(v) and (
+                v[0].isalpha() or "-" in m.group() or cued(text, m.start(), _ES_CUE)
+            ):
+                out.append(emit(text, m.start(), m.end(), idn, 0.8, "es_dni"))
+        for m in _IT_CF.finditer(text):
+            if it_codice_fiscale_ok(m.group()):
+                out.append(emit(text, m.start(), m.end(), idn, 0.85, "it_codice_fiscale"))
+        for m in _FR_NIR.finditer(text):
+            raw = re.sub(r"[ .]", "", m.group(1))
+            if fr_nir_ok(raw) and (raw != m.group(1) or cued(text, m.start(), _FR_CUE)):
+                out.append(emit(text, m.start(), m.end(), idn, 0.85, "fr_nir"))
+        for m in _NINE_BSN.finditer(text):
+            if nl_bsn_ok(m.group(1)) and cued(text, m.start(), _NL_CUE):
+                out.append(emit(text, m.start(), m.end(), idn, 0.85, "nl_bsn"))
+        for m in _SE_PNR.finditer(text):
+            digits = m.group(1) + m.group(3)
+            if se_personnummer_ok(digits) and (m.group(2) or cued(text, m.start(), _SE_CUE)):
+                out.append(emit(text, m.start(), m.end(), idn, 0.8, "se_personnummer"))
+        for m in _ELEVEN.finditer(text):
+            if pl_pesel_ok(m.group(1)) and cued(text, m.start(), _PL_CUE):
+                out.append(emit(text, m.start(), m.end(), idn, 0.85, "pl_pesel"))
+            elif de_steuer_id_ok(m.group(1)) and cued(text, m.start(), _DE_CUE):
+                out.append(emit(text, m.start(), m.end(), idn, 0.85, "de_steuer_id"))
+        for m in _FI_HETU.finditer(text):
+            if fi_hetu_ok(m.group()):
+                out.append(emit(text, m.start(), m.end(), idn, 0.85, "fi_hetu"))
+        return out
 
     def detect(self, text: str) -> list[Detection]:
         out: list[Detection] = []
@@ -367,6 +541,7 @@ class ChecksumIdDetector(RegionalDetector):
         for m in _ITIN.finditer(text):
             if cued(text, m.start(), _ITIN_CUE):
                 out.append(emit(text, m.start(), m.end(), EntityType.ID_NUMBER, 0.8, "us_itin"))
+        out.extend(self._european(text))
         # last: a checksum-validated id (an NHS number is ten digits too) is the
         # better reading of a span both rules match
         claimed = [(d.start, d.end) for d in out]
