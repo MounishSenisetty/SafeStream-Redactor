@@ -1,0 +1,4 @@
+{"module": "/home/user/safestream-redactor/src/safestream_redactor/__init__.py", "system": "round 3 freeze 801f477 (code, credential types)", "docs": 39983, "FR": 0.6153, "FR_n": [4707, 7650], "FA": 0.1253, "FA_n": [4100, 32717]}
+{"module": "/tmp/wt2/src/safestream_redactor/__init__.py", "system": "round 2 freeze 2b3cf2d (code, credential types)", "docs": 39983, "FR": 0.6221, "FR_n": [4759, 7650], "FA": 0.1993, "FA_n": [6521, 32717]}
+{"module": "/home/user/safestream-redactor/src/safestream_redactor/__init__.py", "system": "current default (all types)", "docs": 39983, "FR": 0.6424, "FR_n": [4914, 7650], "FA": 0.3818, "FA_n": [12492, 32717]}
+{"module": null, "system": "gitleaks 8.30.1", "docs": 39983, "FR": 0.1916, "FR_n": [1466, 7650], "FA": 0.005, "FA_n": [162, 32717]}

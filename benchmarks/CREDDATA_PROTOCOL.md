@@ -230,3 +230,26 @@ One dev repository (`2ba83c6a`, crypto test vectors) holds 3,353 of the 6,976 de
 gold values and 30% of the gold-free documents, so dev numbers are also shown
 without it: excluding it, dev FA moves from 0.179 to 0.083. Dev numbers are not
 the result.
+
+### Round 3 result on the test slice (scored once, 2026-12-25)
+
+Test slice: 238 repositories, 39,983 documents, 7,650 gold values, 32,717 gold-free
+documents. Raw: `research/results/raw/2026-12-25-creddata-round3-test.jsonl`.
+
+| System (same test slice) | FR | FA |
+|---|---|---|
+| **round 3 freeze `801f477`** (code profile, credential types) | **0.615** | **0.125** |
+| round 2 freeze `2b3cf2d` (code profile, credential types) | 0.622 | 0.199 |
+| current default (all types) | 0.642 | 0.382 |
+| gitleaks 8.30.1 | 0.192 | 0.005 |
+
+**The objective is still not met.** FA fell 37% against round 2 on the same slice
+(0.199 → 0.125) for 0.007 of FR, and FR stays above 0.52, but FA is still above the
+0.09 target. The dev slice predicted FA 0.068 (0.083 without its dominant
+repository), so the gap between dev and test is smaller than in rounds 1 and 2 but
+still real.
+
+Caveats: this is the third time CredData documents were scored; the dev slice was
+labelled by CredData's annotators, not by this project; the test slice's FR and FA
+are not comparable with the full-corpus numbers of earlier rounds; and gitleaks is
+a newer version than the Phase I reference (0.023 FA on the full corpus).
