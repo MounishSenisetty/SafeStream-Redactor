@@ -211,8 +211,26 @@ _KEY_BEFORE = re.compile(r"([A-Za-z_][\w.-]*)[\"']?\s*(?::=|=>|[:=])\s*[\"'`]?\Z
 _PRIVATE_KEY = re.compile(r"(?i)priv(?:ate)?[-_ ]?key[\"']?\s*(?::=|=>|[:=])\s*[\"'`]?\Z")
 _PUBLIC = re.compile(
     r"(?i)(?:public|peer)[-_ ]?key|\bpub(?:lic)?\b[\"']?\s*[:=]|BEGIN [A-Z ]*PUBLIC KEY"
+    r"|BEGIN (?:DH|EC) PARAMETERS|BEGIN CERTIFICATE"
 )
 _LITERALS = frozenset(["true", "false", "yes", "no", "on", "off"])
+# language keywords that start an expression: ``$token = new Token(``, ``= async (``
+_KEYWORDS = frozenset(["new", "async", "await", "function", "return", "this", "self", "lambda"])
+# an RPC schema constructor id (Telegram TL): ``dh_gen_retry#46dc1fb9``
+_SCHEMA_ID = re.compile(r"\A[\w.]+#[0-9a-f]{8}\Z")
+# where English "pass" opens a comment: ``// second pass: mark roots``
+_COMMENT_PASS = re.compile(r"(?i)(?://|/\*|\A\s*#|\A\s*\*).*\bpass\s*:\s*\Z")
+# base64 that is file content or a public key, not a secret
+_DATA_URI = re.compile(
+    r"(?i)data:[\w/+.-]*(?:;[\w=:-]+)*;base64,\Z|sourceMappingURL=|\"(?:image|font|audio|video)/[\w+.-]+\":"
+)
+_SSH_PUBLIC = ("AAAAB3NzaC1", "AAAAC3NzaC1", "AAAAE2VjZHNh")
+_PLACEHOLDER_SHAPE = re.compile(
+    r"(?i)\A(?:test|demo|token|refresh|secret|pass(?:word)?|key)\d+\Z|\A\d+(?:token|pass|secret|key)\Z"
+    r"|\A[x*]{3,}(?:[-_.][x*]{3,})*\Z|(?:\A|[-_ ])(?:your|here|replace|changeme)(?:[-_ ]|\Z)"
+)
+# a credential-shaped word standing in for one in a URL: ``user:password@host``
+_URL_PLACEHOLDERS = frozenset(["password", "passwd", "pass", "pwd", "secret", "user", "username"])
 _NUMERIC = re.compile(r"\A[-+]?(?:0x[0-9a-fA-F]+|\d{1,8})\Z")
 _SEMVER = re.compile(r"\A[~^=<>v]*\d+\.\d+(?:\.\d+)?(?:[-+.][\w.]+)?\Z")
 _MARKER = re.compile(r"\A(?:#{2,}|%{2,}|@{2,}|_{2,})[A-Za-z_]\w*(?:#{2,}|%{2,}|@{2,}|_{2,})\Z")
@@ -262,7 +280,15 @@ def _code_syntax(raw: str, v: str, left: str) -> bool:
     (``"Test Secret"``), a comparison (``==ONEPASS``), a message send or index
     (``[self``), a call (``clone(``), a nullable type (``String!``), or the key's
     own name (``AppSecret: appSecret``)."""
-    if not v or v.lower() in _LITERALS or re.search(r"\s", v):
+    if not v or v.lower() in _LITERALS or v.lower() in _KEYWORDS or re.search(r"\s", v):
+        return True
+    if v.startswith(("@", "$", "/")) or "://" in v or re.match(r"\d+:", v):
+        return True  # ``@token``, ``$$MD5``, ``/decode``, a URL, ``166:missing``
+    if _PLACEHOLDER_SHAPE.search(v):
+        return True  # ``test1234``, ``xxxx-xxxx-xxxx``, ``-your-auth-token-here-``
+    if "[" in v or "]" in v or v.endswith("{") or _SCHEMA_ID.match(v) or _COMMENT_PASS.search(left):
+        return True  # ``tokens["x"]``, ``progressHandler:nil]``, a TL id, a comment
+    if _DATA_URI.search(left) or v.startswith(_SSH_PUBLIC):
         return True
     if raw.startswith(("=", ":")) or v.startswith(("[", "(", '@"', "@'")):
         return True  # ``==ONEPASS``, ``Token::ILLEGAL``, ``[self``, ``@"x"``
@@ -312,8 +338,10 @@ def not_a_secret(text: str, det: Detection) -> bool:
     if _PUBLIC.search(left) or v.upper().endswith("_PUB"):
         return True  # public-key material: ``PublicKey=``, ``-----BEGIN PUBLIC KEY-----``
     rstrip = right.lstrip()
-    if rstrip.startswith("(") and re.fullmatch(rf"{_IDENT}(?:\.{_IDENT})*", v) and _named_parts(v):
-        return True  # a call: ``password = getpass(...)``
+    if rstrip.startswith(("(", "{")) and re.fullmatch(rf"{_IDENT}(?:\.{_IDENT})*", v):
+        return True  # a call or literal: ``getpass(...)``, ``yaml_token_t{``
+    if re.match(r":\d+:", rstrip) or re.fullmatch(r"[A-Za-z]\w*_\w*_\w*=", v):
+        return True  # error tables ``X_R_WRONG:200:``, ``OBJ_id_x=`` assignments
     if not _quoted(left) and (_DOTTED.match(v) or _LOWER_CAMEL.match(v)) and _named_parts(v):
         return True  # a reference to a variable or field
     if det.source not in ("entropy", "compound_secret"):
@@ -346,4 +374,16 @@ class CodeValueFilter:
 
     @staticmethod
     def apply(text: str, detections: list[Detection]) -> list[Detection]:
-        return [d for d in detections if not (d.entity_type in _GENERIC and not_a_secret(text, d))]
+        return [
+            d
+            for d in detections
+            if not (d.entity_type in _GENERIC and not_a_secret(text, d))
+            and not (d.entity_type is EntityType.URL_CREDENTIALS and _url_placeholder(text, d))
+        ]
+
+
+def _url_placeholder(text: str, det: Detection) -> bool:
+    """``postgresql://user:password@host``: documentation, not a credential."""
+    v = text[det.start : det.end].strip("[]")
+    pw = v.rsplit(":", 1)[-1].split("@", 1)[0] if ":" in v else v
+    return pw.lower() in _URL_PLACEHOLDERS or pw.lower() in _PLACEHOLDERS
