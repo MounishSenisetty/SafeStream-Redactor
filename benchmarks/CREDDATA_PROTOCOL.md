@@ -257,3 +257,16 @@ a newer version than the Phase I reference (0.023 FA on the full corpus).
 Reproduce: `python -m benchmarks.credential_dev.round3_score code test` (and
 `default`, `gitleaks`; for round 2, put a `2b3cf2d` checkout's `src` first on
 PYTHONPATH).
+
+## Round 4 protocol (fixed 2026-12-31, before any round-4 result was looked at)
+
+Asked to try again for FA ≤ 0.09. Same split, same rules as round 3: tune only on
+the dev slice, commit a freeze, then score the test slice once.
+
+- **What was already seen of the test slice:** only the round-3 aggregate numbers
+  (FR 0.615, FA 0.125 and the reference rows). No test-slice errors or documents were
+  inspected, and none will be.
+- **Disclosure:** this is the **second** scoring of the test slice and the **fourth**
+  scoring of CredData documents overall. A miss is reported as a miss.
+- **Rules:** structural only, as in round 3 (no word-likeness tests that would score
+  CredData's obfuscation), and no rule keyed to a single dev repository.
