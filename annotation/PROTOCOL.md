@@ -82,6 +82,13 @@ SafeStream type names (configured in `label_studio.xml`).
   spans. **Drafts are not human annotation.** They are never reported as labels,
   never used for κ, and `agree` refuses any record whose Label Studio annotation
   started from a prediction (`machine_seeded`). The human-labelled objective stays
-  open until two people have labelled `blind.json`. On the 155-sample pool the
-  drafts propose 131 spans (129 usernames, 1 email, 1 IPv4); they are a time-saver,
+  open until two people have labelled `blind.json`. The
+  drafts propose 176 spans on the 200-sample pool (173 usernames, 2 IPv4, 1 email); they are a time-saver,
   not a recall estimate.
+- **2026-12-31, corpus completed (before any labelling).** No consented contributions
+  arrived, so the last 45 samples are **openly licensed public text instead of consented
+  samples**: Hindi Wikipedia talk and deletion-discussion pages (CC BY-SA 4.0), chosen
+  with the same filters as the first 105 wiki samples. Pool: 200 (hi 57, te 51, ta 42,
+  en 26, es 12, pt 12). The split was redone on all 200 with seed 0: 100 dev, 100 test,
+  source-disjoint. Hinglish (romanised Hindi) is not represented; no openly licensed
+  source of it passed the filters.

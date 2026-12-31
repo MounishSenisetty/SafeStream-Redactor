@@ -148,7 +148,7 @@ def from_labelstudio(export: list[Rec]) -> list[Rec]:
 # Machine draft labels. Deliberately independent of SafeStream's own detectors, so a
 # reviewer is not anchored on the system being evaluated. Drafts are NOT human labels.
 DRAFT_MODEL = "machine-draft-regex-v1 (NOT human; never use for kappa)"
-_TALK = "talk|वार्ता|बातचीत|చర్చ|பேச்சு|உரையாடல்|உரையாடுக|discusión|discussão|✉+"
+_TALK = "talk|वार्ता|बातचीत|చర్చ|பேச்சு|உரையாடல்|உரையாடுக|discusión|discussão|✉+|💌"
 DRAFT_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("email", re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")),
     ("ipv4", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
