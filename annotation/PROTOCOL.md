@@ -57,10 +57,10 @@ SafeStream type names (configured in `label_studio.xml`).
 ## 4. Process
 
 1. **Pilot (dev, 20 records).** Both annotators label the same 20 dev records, run `agree`, and discuss every disagreement. Rules may be clarified here; log each change at the end of this file.
-2. **Main pass.** Both label all 200 records independently in Label Studio, one project per annotator, with the same task order.
+2. **Main pass.** Both label all 200 records independently in Label Studio, one project per annotator, with the same task order. Annotators import **only** `blind.json` from `python -m benchmarks.annotation_kit tasks pool.jsonl -o ls/`, which carries no pre-labels.
 3. **Export and convert.** `python -m benchmarks.annotation_kit from-labelstudio export_a.json -o ann_a.jsonl` (and `_b`).
 4. **Agreement.** `python -m benchmarks.annotation_kit agree ann_a.jsonl ann_b.jsonl -o research/results/annotation_agreement.json`. κ is computed over whitespace tokens (label = entity type or `O`), resampling documents for the interval. Exact-span F1 is reported beside it.
-5. **Adjudication.** A third person (Mounish) resolves every span listed under `disagreements`, choosing a's span, b's span, or neither, and writes the gold file. The adjudicator does not see SafeStream output.
+5. **Adjudication.** A third person (Mounish) resolves every span listed under `disagreements`, choosing a's span, b's span, or neither, and writes the gold file. The adjudicator does not see SafeStream output. To make this quicker the adjudicator may load `review_machine_drafts.json`, whose regex drafts (emails, phones, IPv4, wiki signature usernames) are independent of SafeStream's detectors and appear as Label Studio predictions marked `NOT human`.
 6. **Report.** κ and its interval are reported whatever their value. If κ < 0.80, say so; do not relabel to raise it.
 7. **Scoring.** `python -m benchmarks.evaluate --jsonl gold_test.jsonl --bootstrap 2000` gives per-type precision, recall, F1 and 95% bootstrap intervals. Report per language and per type, not only an aggregate.
 
@@ -76,3 +76,12 @@ SafeStream type names (configured in `label_studio.xml`).
   the repository; `annotation/split.json` holds ids and SHA-256 hashes only
   (78 dev, 77 test, source-disjoint). Hindi is under-represented (12) because most
   Hindi talk pages are bot or English notices.
+
+- **2026-12-31, machine drafts (before any labelling).** Added `annotation_kit tasks`,
+  which writes a blind import and a separate review import with machine-made draft
+  spans. **Drafts are not human annotation.** They are never reported as labels,
+  never used for κ, and `agree` refuses any record whose Label Studio annotation
+  started from a prediction (`machine_seeded`). The human-labelled objective stays
+  open until two people have labelled `blind.json`. On the 155-sample pool the
+  drafts propose 131 spans (129 usernames, 1 email, 1 IPv4); they are a time-saver,
+  not a recall estimate.
