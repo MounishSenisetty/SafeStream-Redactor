@@ -1,5 +1,11 @@
 # Objective 5 annotation protocol (informal and non-English text)
 
+> **Status (2027-01-02): closed without human labelling. Objective 5 is not met.**
+> No human labels exist, so there is no κ and no detection score on this corpus.
+> The 200-sample corpus, the split, the blind and machine-draft Label Studio imports
+> and this protocol are kept so the study can be run later as future work. The
+> machine drafts are not human labels and must not be reported as results.
+
 Fixed before any labelling starts. Changes after the first record is labelled are
 logged at the end of this file with a date and reason, and the agreement is reported
 against the version in force.
@@ -92,3 +98,6 @@ SafeStream type names (configured in `label_studio.xml`).
   en 26, es 12, pt 12). The split was redone on all 200 with seed 0: 100 dev, 100 test,
   source-disjoint. Hinglish (romanised Hindi) is not represented; no openly licensed
   source of it passed the filters.
+- **2027-01-02, closed.** The project closed without the two labelling passes, by
+  the project owner's decision. Objective 5 is recorded as unmet; labelling and κ are
+  future work. Nothing was labelled, so the protocol above is unchanged.
