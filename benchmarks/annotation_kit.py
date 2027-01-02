@@ -10,6 +10,12 @@ The protocol is in ``annotation/PROTOCOL.md``. Records are JSON lines:
     python -m benchmarks.annotation_kit split pool.jsonl -o annotation/split.json
         Source-disjoint 50/50 dev / frozen-test manifest with SHA-256 of each text.
 
+    python -m benchmarks.annotation_kit tasks pool.jsonl -o ls/
+        Label Studio imports: ``blind.json`` (no pre-labels; the two kappa annotators
+        use only this) and ``review_machine_drafts.json`` (regex drafts as predictions,
+        for the adjudicator). Drafts are machine-made, not human labels; ``agree``
+        refuses any record that started from one.
+
     python -m benchmarks.annotation_kit agree ann_a.jsonl ann_b.jsonl -o agreement.json
         Cohen's kappa between two annotators over whitespace tokens (label = entity
         type or O), with a 95% interval from 2,000 document resamples; exact-span F1;
@@ -68,6 +74,11 @@ def kappa(pairs: list[tuple[str, str]]) -> float:
 
 
 def agree(a: dict[str, Rec], b: dict[str, Rec], seed: int = 0) -> Rec:
+    seeded = [k for d in (a, b) for k, r in d.items() if r.get("machine_seeded")]
+    if seeded:
+        raise SystemExit(
+            f"{len(seeded)} records started from machine drafts; kappa needs blind labels"
+        )
     ids = sorted(set(a) & set(b))
     if missing := sorted(set(a) ^ set(b)):
         raise SystemExit(f"records labelled by only one annotator: {missing[:10]}")
@@ -127,8 +138,57 @@ def from_labelstudio(export: list[Rec]) -> list[Rec]:
             for r in anns[0]["result"]
             if r.get("type") == "labels"
         ]
-        out.append({k: d[k] for k in ("id", "source", "lang", "text")} | {"spans": spans})
+        rec = {k: d[k] for k in ("id", "source", "lang", "text")} | {"spans": spans}
+        if anns[0].get("parent_prediction") is not None:
+            rec["machine_seeded"] = True  # started from a machine draft: not a blind label
+        out.append(rec)
     return out
+
+
+# Machine draft labels. Deliberately independent of SafeStream's own detectors, so a
+# reviewer is not anchored on the system being evaluated. Drafts are NOT human labels.
+DRAFT_MODEL = "machine-draft-regex-v1 (NOT human; never use for kappa)"
+_TALK = "talk|वार्ता|बातचीत|చర్చ|பேச்சு|உரையாடல்|உரையாடுக|discusión|discussão|✉+|💌"
+DRAFT_RULES: list[tuple[str, re.Pattern[str]]] = [
+    ("email", re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")),
+    ("ipv4", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")),
+    ("phone", re.compile(r"(?<![\w:])\+?\d[\d -]{8,13}\d(?![\w:])")),
+    # a wiki signature: the name right before "(talk)" and a timestamp
+    ("username", re.compile(rf"([^\s()|\[\]\n.,!?:-][^()|\[\]\n.,!?:]{{0,30}}?)\s*\((?:{_TALK})")),
+]
+
+
+def draft_spans(text: str) -> list[Rec]:
+    spans: list[Rec] = []
+    for label, rx in DRAFT_RULES:
+        for m in rx.finditer(text):
+            g = 1 if rx.groups else 0
+            st, en = m.span(g)
+            if not any(st < s["end"] and s["start"] < en for s in spans):
+                spans.append({"start": st, "end": en, "type": label})
+    return sorted(spans, key=lambda s: s["start"])
+
+
+def tasks(records: list[Rec]) -> tuple[list[Rec], list[Rec]]:
+    """Label Studio imports: blind (no drafts, for the two kappa annotators) and
+    review (machine drafts as predictions, for the adjudicator only)."""
+    blind, review = [], []
+    for r in records:
+        data = {k: r[k] for k in ("id", "source", "lang", "text")}
+        blind.append({"data": data})
+        result = [
+            {
+                "from_name": "label",
+                "to_name": "text",
+                "type": "labels",
+                "value": {"start": s["start"], "end": s["end"], "labels": [s["type"]]},
+            }
+            for s in draft_spans(r["text"])
+        ]
+        review.append(
+            {"data": data, "predictions": [{"model_version": DRAFT_MODEL, "result": result}]}
+        )
+    return blind, review
 
 
 def split(records: list[Rec], seed: int = 0) -> Rec:
@@ -166,6 +226,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("pool", type=Path)
     p.add_argument("-o", type=Path, required=True)
     p.add_argument("--seed", type=int, default=0)
+    p = sub.add_parser("tasks")
+    p.add_argument("pool", type=Path)
+    p.add_argument("-o", type=Path, required=True, help="output directory")
     p = sub.add_parser("agree")
     p.add_argument("a", type=Path)
     p.add_argument("b", type=Path)
@@ -178,6 +241,13 @@ def main(argv: list[str] | None = None) -> int:
         )
     elif a.cmd == "split":
         a.o.write_text(json.dumps(split(list(load(a.pool).values()), a.seed), indent=1) + "\n")
+    elif a.cmd == "tasks":
+        blind, review = tasks(list(load(a.pool).values()))
+        a.o.mkdir(parents=True, exist_ok=True)
+        for name, t in (("blind", blind), ("review_machine_drafts", review)):
+            (a.o / f"{name}.json").write_text(json.dumps(t, ensure_ascii=False), encoding="utf-8")
+        n = sum(len(t["predictions"][0]["result"]) for t in review)
+        print(f"{len(blind)} tasks; {n} machine draft spans (not human labels)")
     else:
         res = agree(load(a.a), load(a.b))
         a.o.write_text(json.dumps(res, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

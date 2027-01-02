@@ -58,3 +58,27 @@ def test_from_labelstudio():
         ],
     }
     assert from_labelstudio([task])[0]["spans"] == [{"start": 0, "end": 5, "type": "person"}]
+
+
+def test_machine_drafts_and_blind_tasks() -> None:
+    from benchmarks import annotation_kit as ak
+
+    text = "mail a.b@example.org or +91 98765 43210. Ravi Kumar (talk) 10:02, 1 May 2023 (UTC)"
+    got = {(text[s["start"] : s["end"]], s["type"]) for s in ak.draft_spans(text)}
+    assert got == {
+        ("a.b@example.org", "email"),
+        ("+91 98765 43210", "phone"),
+        ("Ravi Kumar", "username"),
+    }
+    blind, review = ak.tasks([{"id": "x", "source": "s", "lang": "en", "text": text}])
+    assert "predictions" not in blind[0]
+    assert "NOT human" in review[0]["predictions"][0]["model_version"]
+
+
+def test_agree_refuses_machine_seeded() -> None:
+    import pytest
+    from benchmarks import annotation_kit as ak
+
+    r = {"id": "x", "text": "a b", "spans": [], "machine_seeded": True}
+    with pytest.raises(SystemExit):
+        ak.agree({"x": r}, {"x": dict(r, machine_seeded=False)})

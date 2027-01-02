@@ -152,3 +152,31 @@ def test_round3_code_constructs_dropped(line: str) -> None:
 )
 def test_round3_real_values_kept(line: str) -> None:
     assert _secrets(line)
+
+
+@_pytest.mark.parametrize(
+    "line",
+    [
+        "        $token = new ConcreteToken(['ROLE_FOO']);",
+        '                        token=tokens["shodan"][0],',
+        "dh_gen_retry#46dc1fb9 nonce:int128 server_nonce:int128 = Set_client_DH_params_answer;",
+        "  // second pass: mark static roots.",
+        "        $key = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQD9K+ebJRMN10kGanhi6kDz6EYFqZtt'",
+        "<p><%= link_to 'Unlock', unlock_url(@resource, unlock_token: @token) %></p>",
+        " s pass=$$MD5(input)",
+        "      client-secret: test1234",
+        "redirect_uri#token=xxxx-xxxx-xxxx-xxxx",
+        '  GITHUB_AUTH_TOKEN: "-your-auth-token-here-"',
+        "    check_token: /decode",
+        "\t*token = yaml_token_t{",
+    ],
+)
+def test_round4_code_constructs_dropped(line: str) -> None:
+    assert _secrets(line) == []
+
+
+def test_round4_url_placeholder_password_dropped() -> None:
+    hits = [d for d in _CODE.detect("url: 'postgresql://user:password@host:5432/db'")]
+    assert not [d for d in hits if d.entity_type.value == "url_credentials"]
+    real = _CODE.detect('db = "postgres://app:Xq7vR2mK9pL4@db:5432/x"')
+    assert [d for d in real if d.entity_type.value == "url_credentials"]

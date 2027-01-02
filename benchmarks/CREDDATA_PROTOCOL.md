@@ -257,3 +257,41 @@ a newer version than the Phase I reference (0.023 FA on the full corpus).
 Reproduce: `python -m benchmarks.credential_dev.round3_score code test` (and
 `default`, `gitleaks`; for round 2, put a `2b3cf2d` checkout's `src` first on
 PYTHONPATH).
+
+## Round 4 protocol (fixed 2026-12-31, before any round-4 result was looked at)
+
+Asked to try again for FA ≤ 0.09. Same split, same rules as round 3: tune only on
+the dev slice, commit a freeze, then score the test slice once.
+
+- **What was already seen of the test slice:** only the round-3 aggregate numbers
+  (FR 0.615, FA 0.125 and the reference rows). No test-slice errors or documents were
+  inspected, and none will be.
+- **Disclosure:** this is the **second** scoring of the test slice and the **fourth**
+  scoring of CredData documents overall. A miss is reported as a miss.
+- **Rules:** structural only, as in round 3 (no word-likeness tests that would score
+  CredData's obfuscation), and no rule keyed to a single dev repository.
+
+## Round 4 results (freeze 6fa4641, test slice scored once on 2026-12-31)
+
+Rules added on the dev slice only: language keywords as values (`new`, `await`, ...),
+bracketed or `{`-opened values, schema ids (`name#1a2b3c4d`), comment lines ending in
+`pass:`, data-URI / source-map / JSON media-type prefixes, SSH and DH/cert public
+material, sigil- or path-led values (`@token`, `$$MD5`, `/decode`), error-table rows
+(`X_R_WRONG:200:`), `OBJ_x_y=` constants, call/literal openers after an identifier,
+placeholder shapes (`test1234`, `xxxx-xxxx`, `-your-...-here-`), and URL credentials
+whose password is a placeholder word (`user:password@host`).
+
+| Slice | FR | FA |
+|---|---|---|
+| dev, round-4 start | 0.4604 | 0.0680 |
+| dev, freeze 6fa4641 | 0.4600 | 0.0505 |
+| dev excl. `2ba83c6a`, freeze | 0.5323 | 0.0602 |
+| **test, freeze 6fa4641** | **0.6129** (4689/7650) | **0.1081** (3536/32717) |
+| test, round 3 freeze 801f477 | 0.615 | 0.125 |
+| test, round 2 freeze 2b3cf2d | 0.622 | 0.199 |
+
+**FA ≤ 0.09 is not met.** Test-slice FA fell from 0.125 to 0.108 for 0.2 points of FR.
+Dev improvements transferred only in part (dev FA fell by a quarter, test FA by an
+eighth), which is the expected shrinkage on unseen repositories. This was the second
+scoring of the test slice; another round would need a fresh held-out set to keep the
+number honest. Raw row: `research/results/raw/2026-12-31-creddata-round4-test.jsonl`.
